@@ -1,0 +1,10 @@
+{
+  "name": "LE MONDE AIME — HORS LOGE, le moteur du temps",
+  "short_name": "LE MONDE AIME",
+  "description": "Le temps n'est plus une mesure. C'est un espace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030305",
+  "theme_color": "#030305",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
