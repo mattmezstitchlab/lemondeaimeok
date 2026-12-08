@@ -78,116 +78,25 @@ une dépendance du projet : le harnais l’emprunte là où il se trouve. La com
 
 ---
 
-## Déploiement — Cloudflare Pages
+## Déploiement — Cloudflare Workers + Static Assets
 
-L’application est **une page unique** (`?p=`, `?site=`, `#`), 100 % statique :
-elle fonctionne sans aucune variable d’environnement. C’est ce qui permet de déployer
-la préproduction dès maintenant, avant que le backend existe.
+Préproduction locale, sans inscription réelle ni backend métier actif.
+Le projet Cloudflare unique est `aime-officiel`. La procédure Pages précédente est remplacée par Workers + Static Assets.
 
-### Paramètres exacts du projet Cloudflare
-
-| Champ Cloudflare | Valeur |
+| Paramètre | Valeur |
 |---|---|
-| Type de projet | **Pages** → *Connect to Git* |
-| Dépôt | `mattmezstitchlab/lemondeaimeok` |
-| Branche de production | `main` |
-| Framework preset | **Aucun** (ou *Vite*, revient au même) |
-| Commande de build | `npm run build` |
-| Répertoire de sortie | `dist` |
-| Version de Node | `22` (variable `NODE_VERSION=22`) |
-| Répertoire racine | `/` |
+| Dépôt | mattmezstitchlab/lemondeaimeok |
+| Branche de déploiement | main (après validation) |
+| Répertoire | racine du dépôt |
+| Build | npm run build |
+| Déploiement | npx wrangler deploy |
+| Assets | dist |
+| Variables de build | NODE_VERSION=22, VITE_AIME_DEPLOYMENT=preproduction |
 
-> `wrangler.toml` est présent pour les déploiements en ligne de commande
-> (`npx wrangler pages deploy dist --project-name aime`) et pour fixer
-> `VITE_AIME_DEPLOYMENT=preproduction`. Il ne contient **aucun secret**.
+Les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY restent vides en préproduction. Ne pas configurer l'ancien proxy Google (VITE_GOOGLE_CLIENT_ID et VITE_GOOGLE_AUTH_PROXY). Aucune clé secrète dans VITE_* ou NEXT_PUBLIC_ : elles sont intégrées au JavaScript public.
 
-### Variables d’environnement
+Le Worker minimal renvoie un JSON 404 pour /api et /api/*. Les fichiers api/*.js au format Vercel/Netlify ne sont pas encore portés. Le reste est servi depuis dist, avec repli SPA. public/_headers et public/robots.txt sont conservés ; robots.txt ne protège pas l'accès.
 
-À poser dans **Settings → Environment variables**, séparément pour
-*Production* et *Preview*. Laisser vide tant que Supabase n’est pas commandé.
+Protéger l'URL workers.dev avec Cloudflare Access avant exposition publique ; aucune modification du domaine principal ou des anciens projets. Supabase reste le backend cible, avec RLS et tests d'isolation obligatoires avant les inscriptions.
 
-| Variable | Portée | Valeur |
-|---|---|---|
-| `NODE_VERSION` | build | `22` |
-| `VITE_AIME_DEPLOYMENT` | build | `preproduction` |
-| `VITE_SUPABASE_URL` | build | *(vide pour l’instant)* |
-| `VITE_SUPABASE_ANON_KEY` | build | *(vide pour l’instant)* |
-
-**⚠️ Règle de sécurité, sans exception.** `vite.config.ts` réinjecte dans le bundle
-toute variable préfixée `VITE_` ou `NEXT_PUBLIC_` (via `define`). Une clé secrète
-ainsi nommée serait **publiée en clair** dans le JavaScript.
-
-- `VITE_*` et `NEXT_PUBLIC_*` → publiques par construction. Ne jamais y mettre de secret.
-- `SUPABASE_SERVICE_ROLE_KEY` (contourne toutes les règles RLS) et toute clé de
-  paiement ou d’envoi d’e-mail → **exclusivement côté serveur**, dans un Worker,
-  jamais dans le projet Pages.
-
-Un modèle commenté est fourni : `.env.example`. `.env*` est exclu par `.gitignore`.
-
-### Domaine `lemondeaime.com`
-
-1. Cloudflare → **Pages → aime → Custom domains → Add** : `lemondeaime.com`.
-2. Ajouter aussi `www.lemondeaime.com` ; Cloudflare redirige vers l’apex
-   (`_redirects` le garantit même si la redirection de zone est désactivée).
-3. La zone `lemondeaime.com` doit être hébergée chez Cloudflare : les serveurs de
-   noms fournis par Cloudflare se remplacent chez le registrar du domaine.
-4. Attendre l’émission du certificat SSL (automatique, quelques minutes).
-5. SSL/TLS → mode **Full (strict)**.
-
-### Ce que `public/_headers` applique
-
-- **CSP stricte** : `script-src 'self'` — aucun script inline n’existe dans
-  `index.html`, donc aucune injection ne peut s’exécuter. Les origines ouvertes
-  sont nommées une par une (cartes OpenStreetMap, météo Open-Meteo, Supabase,
-  lecteurs Spotify/Apple/Deezer/YouTube-nocookie, Google Fonts).
-- `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`
-  (géolocalisation pour vous seul, caméra et micro fermés).
-- Assets versionnés immuables, `index.html` jamais mis en cache (sinon une mise à
-  jour reste invisible).
-
-### Avant-première : aucune inscription réelle
-
-`public/robots.txt` demande aux moteurs de ne pas indexer le site. **Retirer les
-deux lignes `Disallow` et supprimer ce `robots.txt`** le jour de l’ouverture réelle.
-Aucun formulaire d’inscription n’est actif : sans Supabase, l’application
-fonctionne uniquement dans le stockage du navigateur.
-
-### Ce qui n’est pas encore déployable (backend)
-
-Les fichiers `api/*.js` sont écrits dans le style **Vercel/Netlify**
-(`export default async function handler(req, res)`). **Ils ne s’exécutent pas sur
-Cloudflare Pages tel quel** — c’est volontaire : ils ne sont pas déployés.
-
-Il faudra les porter en Workers (API `fetch(request, env)`) et fournir :
-
-| Fonction | Fichier | Dépend de |
-|---|---|---|
-| Synchronisation multi-appareils | `api/workspace.js` | Supabase + RLS |
-| Partage d’un moment (`?m=`) | `api/share.js` | table `hl_shared` |
-| Mini-site mariage (`?site=`) | `api/minisite.js` | table `hl_minisites` |
-| Aperçu par rôle | `api/preview.js` | table `hl_previews` |
-| Transmissions Forever | `api/forever.js` | table `hl_legacies` |
-| Espaces partagés / position | `api/space.js` | `hl_spaces`, `hl_space_locs` |
-| Envoi de médias lourds | `api/upload.js` | Supabase Storage |
-| Itinéraire calculé | `api/ride.js` | table + service de routage |
-| Connexion Google | `src/lib/googleAuth.ts` | provider Supabase Auth |
-
-Tant que ces routes ne sont pas portées, `public/_redirects` répond **404** sur
-`/api/*` — sans cette règle, la réécriture SPA renverrait du HTML et l’application
-croirait parler à un serveur. L’application traite l’échec comme « fonction
-indisponible » et reste entièrement locale : rien n’est présenté comme actif.
-
-Les règles **RLS** (isolation par utilisateur) de Supabase sont la condition
-**préalable** à toute ouverture des inscriptions : la clé `anon` est publique par
-conception, seul le RLS empêche un visiteur de lire les données d’un autre.
-
-### Authentification à venir
-
-`src/lib/supabase.ts` crée déjà le client si — et seulement si — l’URL et la clé
-`anon` sont fournies ; sinon il vaut `null` et l’application reste locale. Le futur
-système d’authentification (Google via Supabase, ou autre) se branchera sur ce
-point unique, sans toucher aux autres surfaces.
-
----
-
-*Préproduction — aucune inscription réelle n’est ouverte.*
+Voir [la transmission infrastructure](_TRAVAIL/CLOUDFLARE-WORKERS.md) pour les vérifications, limites et étapes manuelles.

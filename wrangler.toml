@@ -1,37 +1,18 @@
-# ─────────────────────────────────────────────────────────────────────
-#  AIME — configuration Cloudflare Pages
-#  Ce fichier ne contient AUCUN secret. Les valeurs sensibles se règlent
-#  dans le tableau de bord Cloudflare (voir README, section Déploiement).
-# ─────────────────────────────────────────────────────────────────────
-
-name = "aime"
+# AIME — préproduction Cloudflare Workers + Static Assets
+# Les variables VITE_* sont définies au BUILD, pas dans [vars].
+name = "aime-officiel"
+main = "./worker/index.ts"
 compatibility_date = "2026-12-08"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+# Pas d'URL de version publique supplémentaire avant validation Access.
+preview_urls = false
 
-# ── Production : lemondeaime.com ──────────────────────────────────────
-[env.production]
-name = "aime-production"
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*"]
 
-[env.production.vars]
-# Avant-première : l'application se charge, aucune inscription réelle.
-VITE_AIME_DEPLOYMENT = "preproduction"
-
-# ── Préproduction : la même application, sans inscriptions ────────────
-[env.preproduction]
-name = "aime-preproduction"
-
-[env.preproduction.vars]
-VITE_AIME_DEPLOYMENT = "preproduction"
-
-# ⚠️  À NE PAS AJOUTER ICI — ces clés sont PUBLIQUES une fois dans le
-#     bundle JavaScript et lisibles par n'importe quel visiteur :
-#       VITE_SUPABASE_URL · VITE_SUPABASE_ANON_KEY
-#     → les poser dans « Settings → Environment variables » du projet
-#       Cloudflare. La clé `anon` est faite pour être publique MAIS les
-#       règles RLS de Supabase doivent être actives avant ouverture.
-#
-# ⚠️  NE JAMAIS PRÉFIXER PAR VITE_ — vite.config.ts réinjecte toute
-#     variable `VITE_*` ou `NEXT_PUBLIC_*` dans `process.env` du bundle.
-#       SUPABASE_SERVICE_ROLE_KEY · toute clé secrète Stripe/SMTP
-#     → ces secrets restent exclusivement côté serveur (Cloudflare
-#       Workers), jamais dans le projet Pages.
+[observability]
+enabled = true
