@@ -49,7 +49,7 @@ export interface Primitive {
 export const PRIMITIFS_COULEUR: Primitive[] = [
   { id: 'noir-absolu', valeur: '#030305', source: 'index.css:6 (--bg)', occurrences: 30, note: 'Fond de l’application. Aussi écrit en dur #05051a (30 fois) dans les surfaces plein écran : deux noirs différents pour la même intention.' },
   { id: 'noir-surface', valeur: '#0a0a14', source: 'index.css:6 (--bg2)', occurrences: 0, note: 'Deuxième niveau. Peu utilisé : la plupart des surfaces utilisent `--glass`.' },
-  { id: 'ivoire', valeur: '#f3f0e8', source: 'index.css:6 (--fg)', occurrences: 13, note: 'Texte principal. #ffffff apparaît 125 fois en dur : blanc pur contre ivoire, deux valeurs pour la même intention.' },
+  { id: 'ivoire', valeur: '#f3f0e8', source: 'index.css:6 (--fg)', occurrences: 13, note: 'Texte principal. Le blanc pur revient 169 fois (dont 13 #ffffff) contre 13 usages de l’ivoire : deux valeurs pour la même intention.' },
   { id: 'accent-bleu', valeur: '#3f6df0', source: 'index.css:6 (--accent)', occurrences: 0, note: 'Accent de l’univers. Copié en dur dans quatre thèmes (themes.ts).' },
   { id: 'glow', valeur: '#8fb0ff', source: 'index.css:6 (--glow)', occurrences: 0, note: 'Accent lumineux : focus, bordures actives.' },
   { id: 'coral', valeur: '#ff6b57', source: 'index.css:6 (--coral)', occurrences: 0, note: 'Marqueur de tension. Thème monochrome : #b3261e.' },
@@ -102,7 +102,7 @@ export const TOKENS: Token[] = [
   { id: 'surface', css: '--bg2', valeur: '#0a0a14', etage: 'semantique', role: 'Une surface qui se distingue à peine du fond.', source: 'index.css:6', consomme: ['cartes', 'champs'], variantes: 1 },
   { id: 'surface-verre', css: '--glass', valeur: 'rgba(255,255,255,.07)', etage: 'semantique', role: 'Une surface flottante, translucide, qui laisse deviner le fond.', source: 'index.css:104', consomme: ['.glass', '.card', '.btn-ghost', '.chip'], variantes: 4, ecart: 'Quatre niveaux de verre coexistent avec trois définitions successives de `.glass` et `.glass-strong` : la dernière gagne, les précédentes restent dans le fichier et trompent le lecteur.' },
   /* --- texte --- */
-  { id: 'texte', css: '--fg', valeur: '#f3f0e8', etage: 'semantique', role: 'Le texte qu’on lit vraiment.', source: 'index.css:6', consomme: ['body', 'tous les composants'], variantes: 2, ecart: '#ffffff est utilisé 125 fois en dur : blanc pur à côté de l’ivoire.' },
+  { id: 'texte', css: '--fg', valeur: '#f3f0e8', etage: 'semantique', role: 'Le texte qu’on lit vraiment.', source: 'index.css:6', consomme: ['body', 'tous les composants'], variantes: 2, ecart: 'Le blanc pur est écrit 169 fois en dur, l’ivoire 13 fois : deux valeurs pour la même intention.' },
   { id: 'texte-secondaire', css: '--dim', valeur: 'rgba(243,240,232,.58)', etage: 'semantique', role: 'Le texte qui accompagne sans concurrencer.', source: 'index.css:6', consomme: ['fiches', 'légendes', 'états'], variantes: 1, ecart: 'Contraste mesuré 6.05:1 sur le fond : conforme AA. Mais sur `.glass` (5.79:1) il frôle la limite, et plusieurs thèmes le poussent à .7 sans vérification.' },
   { id: 'texte-faible', css: '--faint', valeur: 'rgba(243,240,232,.13)', etage: 'semantique', role: 'Les traits : bordures, séparateurs.', source: 'index.css:6', consomme: ['bordures', 'séparateurs'], variantes: 1, ecart: 'Contraste 1.31:1. En tant que bordure décorative c’est admis ; en tant que limite de champ, WCAG 2.2 (1.4.11) demande 3:1. Des champs sont donc sous le seuil.' },
   /* --- interaction --- */
@@ -155,15 +155,15 @@ export const TYPOGRAPHIE: StyleTexte[] = [
 ];
 
 /**
- * Le constat le plus dur du dépôt : 54 tailles distinctes pour douze usages.
- * La hiérarchie existe, mais elle est écrite à la main dans 38 fichiers, donc
- * elle dérive. Convertir ces 54 valeurs en 12 styles est le premier chantier.
+ * Le constat le plus dur du dépôt : 51 tailles distinctes pour douze usages.
+ * La hiérarchie existe, mais elle est écrite à la main dans 89 fichiers, donc
+ * elle dérive. Convertir ces 51 valeurs en 12 styles est le premier chantier.
  */
 export const TYPO_ECART = {
-  taillesDistinctes: 54,
+  taillesDistinctes: 51,
   stylesAttendus: TYPOGRAPHIE.length,
   fichier: 'src/**/*.tsx',
-  detail: 'Les tailles sont écrites en classes utilitaires (`text-[0.92rem]`), jamais en tokens. Douze usages réels, cinquante-quatre valeurs, aucune règle qui les relie.',
+  detail: 'Les tailles sont écrites en dur — classes utilitaires, CSS et styles en ligne — jamais en tokens. Douze usages réels, cinquante-et-une valeurs, aucune règle qui les relie.',
 } as const;
 
 /* ═══════════════════════════════════════════════════════ 4. GÉOMÉTRIE */
@@ -381,8 +381,8 @@ export interface Ecart {
 
 export const ECARTS: Ecart[] = [
   { id: 'chip-survol', type: 'contraste', gravite: 'haute', resume: 'Un chip sélectionné devient illisible au survol', mesure: '1.00:1 (ivoire sur ivoire)', fichier: 'src/index.css:35-37, 209', correction: '`color: var(--ink)` sur `.chip-on:hover`, plus une garde sur fond clair', traite: true },
-  { id: 'tailles-texte', type: 'valeur-en-dur', gravite: 'haute', resume: '54 tailles de texte pour 12 usages', mesure: '54 valeurs distinctes dans 38 fichiers', fichier: 'src/components/*.tsx', correction: 'Ramener à 12 styles nommés, par conversion progressive', traite: false },
-  { id: 'blancs-ivoire', type: 'doublon', gravite: 'moyenne', resume: 'Deux blancs pour la même intention', mesure: '#ffffff ×125 contre --fg #f3f0e8 ×13', fichier: 'src/components/*.tsx', correction: 'Utiliser `var(--fg)` partout, réserver #fff aux reflets', traite: false },
+  { id: 'tailles-texte', type: 'valeur-en-dur', gravite: 'haute', resume: '51 tailles de texte pour 12 usages', mesure: '51 valeurs distinctes (CSS et inline) sur 89 fichiers', fichier: 'src/components/*.tsx', correction: 'Ramener à 12 styles nommés, par conversion progressive', traite: false },
+  { id: 'blancs-ivoire', type: 'doublon', gravite: 'moyenne', resume: 'Deux blancs pour la même intention', mesure: 'blanc pur ×169 (dont #ffffff ×13) contre --fg #f3f0e8 ×13', fichier: 'src/components/*.tsx', correction: 'Utiliser `var(--fg)` partout, réserver #fff aux reflets', traite: false },
   { id: 'deux-root', type: 'doublon', gravite: 'haute', resume: 'Deux `:root` redéfinissent les mêmes tokens', mesure: '--font-sans et --font-serif déclarés 2 fois ; Manrope jamais appliqué', fichier: 'src/index.css:3 et :101', correction: 'Fusionner en un seul bloc, puis extraire', traite: false },
   { id: 'cartes-rayons', type: 'variante-inutile', gravite: 'moyenne', resume: 'Trois rayons de carte', mesure: '22px, 26px, et rounded-2xl (16px) ×100', fichier: 'src/index.css:95, 145', correction: 'Un seul rayon de carte (26px), une exception documentée', traite: false },
   { id: 'boutons-hauteur', type: 'interaction', gravite: 'moyenne', resume: 'Boutons primaire et secondaire ne s’alignent pas', mesure: 'padding .5rem contre .45rem, hauteur non définie', fichier: 'src/index.css:25, 28', correction: 'Hauteur explicite commune (ex. 36px), padding horizontal seul variable', traite: false },
@@ -392,6 +392,56 @@ export const ECARTS: Ecart[] = [
   { id: 'douze-anneaux', type: 'documentation', gravite: 'basse', resume: '« Dix dimensions » ne correspond ni aux échelles ni aux anneaux', mesure: '10 échelles ≠ 19 anneaux ≠ 14 libellés', fichier: 'scales.ts, defaults.ts', correction: 'Nommer les deux objets différemment dans l’interface', traite: false },
   { id: 'signe-plus', type: 'interaction', gravite: 'moyenne', resume: 'Le centre de la pilule est un +, pas le ✦ demandé', mesure: '0 occurrence de ✦ dans src/', fichier: 'AimeBar.tsx:112', correction: 'Remplacer le tracé par ✦, en gardant la rotation d’ouverture', traite: true },
   { id: 'recherches-deux', type: 'interaction', gravite: 'moyenne', resume: 'Deux recherches différentes, indistinguables', mesure: 'TopBar filtre, CommandBar interprète', fichier: 'TopBar.tsx, CommandBar.tsx', correction: 'Nommer la seconde « Dire une intention »', traite: false },
+];
+
+/* ═══════════════════════════════ 9 bis. TROIS ANOMALIES, TROIS CAUSES
+ *
+ * Ces trois défauts ont été montrés visuellement avant d'être expliqués.
+ * Chacun a une cause unique et nommable — pas un « manque de finition ».
+ */
+
+export interface Anomalie {
+  id: string;
+  symptome: string;
+  /** La cause exacte, dans le code. */
+  cause: string;
+  /** La ou les lignes fautives. */
+  preuve: string;
+  /** Ce que ça coûte. */
+  cout: string;
+  correction: string;
+  /** Vraie correction appliquée, ou recommandation. */
+  applique: boolean;
+}
+
+export const ANOMALIES: Anomalie[] = [
+  {
+    id: 'trop-arrondis',
+    symptome: 'Les boutons sont trop arrondis. Un bouton de 40px de haut a un rayon de 20px : c’est un demi-cercle, pas un bouton.',
+    cause: 'Le rayon n’est pas une décision de forme, c’est un héritage. `.btn-solid` et `.btn-ghost` portent 999px dès leur première définition, et 208 `rounded-full` sont appliqués à des éléments qui ne sont pas des pilules (icônes, pastilles, avatars, mais aussi des blocs). Le 999px sert de valeur par défaut universelle : il rend toute forme « douce » sans jamais choisir.',
+    preuve: 'index.css:25 (.btn-solid), :28 (.btn-ghost) — border-radius: 999px · 208 rounded-full, 100 rounded-2xl, 18 rounded-3xl dans les composants',
+    cout: 'L’identité perd son tranchant. Une pilule de 999px sur un bouton large de 200px produit un ovale instable, qui change de silhouette selon le texte.',
+    correction: 'Un rayon de bouton fixe et court (4px ou 6px), 999px réservé aux pilules et pastilles de moins de 44px, un seul rayon de carte. Trois valeurs au total.',
+    applique: false,
+  },
+  {
+    id: 'libelles-deux-lignes',
+    symptome: 'Dans les grands boutons, le libellé passe sur deux lignes et le bouton se déforme.',
+    cause: 'Le bouton n’a jamais de hauteur propre : sa hauteur est la somme du padding et du texte. Comme `.btn-solid` et `.btn-ghost` n’ont pas de `white-space: nowrap`, un conteneur étroit (barre latérale, bouton dans une colonne de grille) force le retour à la ligne, et le bouton grandit au lieu de tronquer. Deux paddings différents — .5rem contre .45rem — empêchent en plus deux boutons côte à côte de s’aligner.',
+    preuve: 'index.css:25 padding .5rem 1rem · :28 padding .45rem .9rem · aucune règle white-space sur .btn-solid ni .btn-ghost · aucune hauteur définie',
+    cout: 'Une rangée d’actions ne s’aligne jamais. Sur mobile, le bouton principal devient deux fois plus haut que le secondaire.',
+    correction: 'Hauteur explicite (36px, 44px tactile), padding horizontal seul, `white-space: nowrap`, et `text-overflow` pour le cas extrême. Le libellé se raccourcit, le bouton ne se déforme pas.',
+    applique: false,
+  },
+  {
+    id: 'noir-sur-noir',
+    symptome: 'Un bouton sélectionné devient illisible au survol : le texte disparaît dans son propre fond.',
+    cause: '`.chip-on` définit son fond et sa couleur d’encre, mais AUCUNE règle `.chip-on:hover` n’existait. Au survol, c’est `.chip:hover` qui s’applique — et `.chip` impose `color: var(--fg)`. Le texte repasse donc en ivoire sur un fond ivoire : 1.00:1. Trois règles de survol concurrentes plus tard dans le fichier (l.219) reposent le fond sans jamais reposer la couleur, ce qui fige le défaut.',
+    preuve: 'index.css:35 (.chip: color --fg) · :209 (.chip-on: background --fg, color --ink) · aucune règle .chip-on:hover avant le correctif',
+    cout: 'L’action de sélection, la plus utilisée d’une interface à filtres, s’efface au moment précis où l’on s’en sert.',
+    correction: 'Réécrire `color: var(--ink)` sur `.chip-on:hover`, `.chip-on:focus-visible` et `.chip-on:active`, plus une contrepartie monochrome. Chaque état possède ses deux couleurs ou n’existe pas.',
+    applique: true,
+  },
 ];
 
 /* ═════════════════════════════════════════════════════ 10. MÉTIERS & THÈMES */

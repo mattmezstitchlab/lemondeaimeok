@@ -437,7 +437,7 @@ export function FamilleModeles() {
         <ol className="ds-ordre">
           {[
             ['Boutons — contrastes et hauteurs', 'Corrige le défaut observé, aligne les lignes. Une journée.', 'haute'],
-            ['Typographie — 54 tailles vers 12 styles', 'Le plus gros gain. Mécanique, vérifiable, sans risque visuel.', 'haute'],
+            ['Typographie — 51 tailles vers 12 styles', 'Le plus gros gain. Mécanique, vérifiable, sans risque visuel.', 'haute'],
             ['Tokens — fusionner les deux :root', 'Rend le reste possible. Aucun effet visible, tout l’effet caché.', 'haute'],
             ['Champs — bordure à 3:1, un seul rayon', 'Rend la saisie perceptible. Peu de travail, beaucoup d’effet.', 'moyenne'],
             ['Focus et clavier — un seul repère', 'Accessibilité niveau A. Non négociable avant publication.', 'haute'],

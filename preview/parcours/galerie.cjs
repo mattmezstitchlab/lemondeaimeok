@@ -248,6 +248,22 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
   }
   check('la recherche filtre les familles et sait revenir', rechercheOk);
 
+  /* Les trois anomalies exigées doivent porter leur cause exacte, pas un
+     commentaire de goût. On vérifie le texte réel affiché, et la preuve
+     (fichier + ligne) — un symptôme sans preuve n'explique rien. */
+  let anomaliesOk = false;
+  {
+    const cartes = qa('.ds-anomalie');
+    const dit = txt();
+    const trois = [/999px/.test(dit) || /demi-cercle/i.test(dit), /white-space/.test(dit), /1\.00:1/.test(dit)];
+    const preuves = [/index\.css:25/.test(dit), /padding \.45rem/.test(dit), /\.chip-on:hover/.test(dit)];
+    // la démonstration 3 doit réellement être illisible (encre = fond)
+    const il = w.document.querySelector('.ds-demo-illisible');
+    const style = il ? il.getAttribute('class') : '';
+    anomaliesOk = cartes.length === 3 && trois.every(Boolean) && preuves.every(Boolean) && /ds-demo-illisible/.test(style);
+  }
+  check('les trois anomalies portent leur cause et leur preuve', anomaliesOk);
+
   /* Aucune fuite d'état : la planche n'écrit rien dans le stockage. */
   let plancheIsolante = false;
   try {

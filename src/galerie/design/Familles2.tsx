@@ -10,7 +10,7 @@
  */
 
 import { useState } from 'react';
-import { COMPOSANTS, ETATS_BOUTON, type ComposantDS } from '../../lib/design';
+import { ANOMALIES, COMPOSANTS, ETATS_BOUTON, type ComposantDS } from '../../lib/design';
 import { Bloc, Famille, Regle, EcartMesure, TableTokens } from './Familles1';
 import { TOKENS } from '../../lib/design';
 import { Curseur, Etat, Interrupteur, Segmente } from './Controles';
@@ -106,6 +106,54 @@ function GalerieBoutons() {
   );
 }
 
+
+/** Les trois anomalies exigées, avec leur cause exacte et une démonstration. */
+function TroisAnomalies() {
+  /* Les trois démonstrations sont de vraies boîtes, pas des images : la même
+     cause appliquée à un objet de la planche. */
+  return (
+    <div className="ds-anomalies">
+      {ANOMALIES.map((a, i) => (
+        <article key={a.id} className="ds-anomalie">
+          <header className="ds-anomalie-tete">
+            <span className="ds-mono ds-micro ds-dim">{String(i + 1).padStart(2, '0')}</span>
+            <h4 className="ds-anomalie-titre">{a.symptome}</h4>
+            {a.applique ? <Etat ton="ok">corrigé</Etat> : <Etat ton="err">existant</Etat>}
+          </header>
+
+          <div className="ds-anomalie-demo" aria-hidden>
+            {a.id === 'trop-arrondis' && (
+              <>
+                <span className="ds-demo-pilule">999px</span>
+                <span className="ds-demo-carre">6px</span>
+              </>
+            )}
+            {a.id === 'libelles-deux-lignes' && (
+              <>
+                <span className="ds-demo-etroit">Créer un moment partagé</span>
+                <span className="ds-demo-etroit ds-demo-nowrap">Créer</span>
+              </>
+            )}
+            {a.id === 'noir-sur-noir' && (
+              <>
+                <span className="ds-demo-illisible">Sélectionné</span>
+                <span className="ds-demo-lisible">Sélectionné</span>
+              </>
+            )}
+          </div>
+
+          <div className="ds-anomalie-corps">
+            <p className="ds-anomalie-cause"><strong>La cause.</strong> {a.cause}</p>
+            <p className="ds-mono ds-micro ds-dim ds-anomalie-preuve">{a.preuve}</p>
+            <p className="ds-petit ds-dim"><strong>Ce que ça coûte.</strong> {a.cout}</p>
+            <p className="ds-petit"><strong>La correction.</strong> {a.correction}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 /** Les neuf états, sur deux natures : primaire et contour. */
 function MatriceEtats() {
   return (
@@ -148,6 +196,10 @@ export function FamilleBoutons() {
       <Bloc titre="Le défaut observé, reproduit puis corrigé" sous="Ce n’est pas une capture d’écran : les deux boutons sont de vrais boutons, avec les règles réelles. Survolez celui de gauche." large>
         <ReproductionDefaut />
         <EcartMesure id="chip-survol" />
+      </Bloc>
+
+      <Bloc titre="Trois anomalies, trois causes" sous="Ni un manque de goût ni un manque de finition : chaque défaut vient d’une règle précise, écrite à un endroit précis. Les trois boîtes de démonstration sont construites, pas photographiées." large>
+        <TroisAnomalies />
       </Bloc>
 
       <Bloc titre="Dix natures" sous="Ce qui existe aujourd’hui. Chaque case nomme la classe réelle qui la produit." large>

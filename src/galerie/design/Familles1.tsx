@@ -436,7 +436,7 @@ export function FamilleTypographie() {
 
       <Bloc titre="Ce qu’il faut faire" sous="Le chantier n°1 du système, et le plus rentable." large>
         <EcartMesure id="tailles-texte" />
-        <Regle>Convertir 54 tailles en 12 styles nommés est un travail mécanique, vérifiable, sans risque visuel : chaque remplacement garde la taille la plus proche du style. C’est la première harmonisation à valider.</Regle>
+        <Regle>Convertir 51 tailles en 12 styles nommés est un travail mécanique, vérifiable, sans risque visuel : chaque remplacement garde la taille la plus proche du style. C’est la première harmonisation à valider.</Regle>
       </Bloc>
     </Famille>
   );
