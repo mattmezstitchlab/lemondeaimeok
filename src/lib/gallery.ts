@@ -222,7 +222,7 @@ export const ECRANS: Ecran[] = [
   },
   {
     id: 'seating', nom: 'Plan de table', fonction: 'Atelier de placement, tables rondes et rectangulaires, chaises et capacités.',
-    famille: 'panneaux', statut: 'non-teste', scene: 's-seating', rendu: 'fiche',
+    famille: 'panneaux', statut: 'non-teste', scene: 's-seating',
     fiche: { composant: 'SeatingSheet.tsx', emplacement: 'Accueil › Plan de table ; Personnes › Ouvrir le plan de table.', dependances: ['mariage', 'Person.table', 'WeddingCfg.seatingTables'], roles: ['propriétaire'], reste: 'Tests CI et validation tactile/visuelle nécessaires. Pas de placement individuel par chaise ni de plan de salle à l’échelle.' },
   },
   {
