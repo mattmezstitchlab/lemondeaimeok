@@ -23,6 +23,7 @@ export function useDesktop(q = '(min-width: 1024px)') {
 export default function TopBar() {
   const A = useApp.getState;
   const sync = useApp((s) => s.sync), user = useApp((s) => s.user);
+  const panel = useApp(s => s.panel);
   const wedU = useApp((s) => s.settings.universe === 'wedding');
   const hasConf = useApp((s) => {
     const w = conflictWindow(s.settings, Math.floor(Date.now() / 3600000) * 3600000);
@@ -34,7 +35,7 @@ export default function TopBar() {
   const dot = sync === 'synced' ? '#86efac' : sync === 'saving' ? 'var(--glow)' : sync === 'idle' ? 'var(--dim)' : '#fbbf24';
 
   return (
-    <header className="topbar fixed top-0 inset-x-0 z-50 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-[4.4rem] sm:h-[4.8rem]">
+    <header className="topbar fixed top-0 inset-x-0 z-50 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-[4.4rem] sm:h-[4.8rem]" style={panel === 'dream' ? { background: '#17151f', color: '#fff' } : undefined}>
       <button onClick={home} className="flex items-center gap-2.5 min-w-0 shrink-0" aria-label={t('AIME · retour à l’accueil')}>
         <span className="text-[12px] sm:text-[14px] tracking-[.2em] sm:tracking-[.28em] font-semibold whitespace-nowrap">AIME®</span>
         <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: dot }} title={`${t('Synchronisation')} : ${sync}`} aria-label={`${t('Synchronisation')} : ${sync}`} />
