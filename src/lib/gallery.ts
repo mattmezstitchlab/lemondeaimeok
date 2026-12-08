@@ -94,7 +94,7 @@ export type SceneId =
   | 'monde-examen' | 'monde-fin'
   | 's-dial' | 's-dial-labels' | 's-aimebar' | 's-topbar' | 's-rail'
   | 's-rings' | 's-settings' | 's-journal' | 's-conflicts' | 's-memory' | 's-search' | 's-sky'
-  | 's-account' | 's-spaces' | 's-people' | 's-person' | 's-map' | 's-budget' | 's-scenarios'
+  | 's-account' | 's-spaces' | 's-people' | 's-seating' | 's-person' | 's-map' | 's-budget' | 's-scenarios'
   | 's-dream' | 's-forever' | 's-soundtrack'
   | 's-menu' | 's-timeline'
   | 's-film' | 's-replay' | 's-world' | 's-liveday' | 's-constellation' | 's-soundlive'
@@ -219,6 +219,11 @@ export const ECRANS: Ecran[] = [
     id: 'people', nom: 'Personnes', fonction: 'Invités, familles, prestataires : le temps des autres, avec groupes et présences.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-people',
     fiche: { composant: 'Wedding.tsx · PeopleSheet', emplacement: 'AI › Personnes (univers mariage).', dependances: ['univers mariage'], roles: ['propriétaire', 'collaborateur'], reste: 'Hors univers mariage, l’écran affiche un état dégradé qui propose « Passer en mode Mariage » : c’est voulu et vérifié.' },
+  },
+  {
+    id: 'seating', nom: 'Plan de table', fonction: 'Atelier de placement, tables rondes et rectangulaires, chaises et capacités.',
+    famille: 'panneaux', statut: 'non-teste', scene: 's-seating', rendu: 'fiche',
+    fiche: { composant: 'SeatingSheet.tsx', emplacement: 'Accueil › Plan de table ; Personnes › Ouvrir le plan de table.', dependances: ['mariage', 'Person.table', 'WeddingCfg.seatingTables'], roles: ['propriétaire'], reste: 'Tests CI et validation tactile/visuelle nécessaires. Pas de placement individuel par chaise ni de plan de salle à l’échelle.' },
   },
   {
     id: 'person', nom: 'Fiche d’une personne', fonction: 'Le profil complet : relations, générations, régime, table, notes privées.',
