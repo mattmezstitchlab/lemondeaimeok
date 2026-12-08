@@ -187,7 +187,7 @@ export default function App() {
       {!homeVisible && !art && !film && <AimeBar />}
 
       {/* dial area */}
-      <div ref={areaRef} className="absolute" style={{ zIndex: 0, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
+      <div ref={areaRef} inert={homeVisible} aria-hidden={homeVisible || undefined} className="absolute" style={{ zIndex: 0, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
         <div className="w-full h-full flex items-center justify-center">{w > 0 && <Dial size={size} />}</div>
       </div>
 
@@ -204,15 +204,9 @@ export default function App() {
           la navigation contextuelle dans la barre de bord.
           Ne reste ici que le strict nécessaire : avancer, reculer, revenir au
           présent, et sur mobile la glissière de date. */}
-      {!art && (
+      {!homeVisible && !art && (
         <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-2 pb-[4.6rem] sm:pb-[5rem] pt-1" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
           <Voyage compact={!desktop} />
-          <div className="sm:hidden w-[min(92%,760px)] flex items-center gap-3 px-1">
-            <label className="block flex-1 min-w-0">
-              <span className="flex justify-between text-[10px] uppercase tracking-[.2em] -mb-1 gap-2" style={{ color: 'var(--dim)' }}><span className="whitespace-nowrap">{t('Date')}</span><span className="truncate capitalize whitespace-nowrap" style={{ color: 'var(--fg)' }}>{dateLbl}</span></span>
-              <input type="range" className="hl-range" min={-30} max={30} step={1} disabled={scale >= 9} value={dateOff} onChange={(e) => setDate(+e.target.value)} aria-label={t('Se déplacer dans le temps')} aria-valuetext={dateLbl} />
-            </label>
-          </div>
         </footer>
       )}
 
