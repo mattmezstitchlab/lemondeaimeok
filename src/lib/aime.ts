@@ -13,8 +13,8 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  BookOpen, CalendarHeart, CloudSun, Compass, Crosshair, GitBranch, History, Image as ImageIcon,
-  Layers, Map as MapIcon, Music2, Radio, Settings2, Share2, ShieldAlert, Sparkles, TriangleAlert, Users, Wallet, CalendarClock, Clapperboard,
+  CalendarHeart, CloudSun, Compass, GitBranch, History, Image as ImageIcon,
+  Layers, Music2, Settings2, Share2, Sparkles, TriangleAlert, Users, Wallet,
 } from 'lucide-react';
 import { useApp, type Panel } from './store';
 import { pendingConditions } from './engine';
@@ -56,26 +56,15 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('sky'),
     },
     {
-      id: 'conflits', label: 'Conflits', hint: 'Ce que le moteur voit se heurter, et pourquoi.',
+      id: 'conflits', label: 'Conflits & risques', hint: 'Chevauchements, conditions en attente et solutions.',
       icon: TriangleAlert, keep: () => true,
+      count: () => pendingConditions(A().data, A().settings).count || null,
       run: () => A().setPanel('conflicts'),
     },
     {
-      id: 'risques', label: 'À risque', hint: 'Ce qui pourrait ne pas tenir : conditions non remplies, logistique fragile.',
-      icon: ShieldAlert, keep: () => true,
-      // Même fenêtre que la fiche : la pastille ne peut pas mentir sur son contenu.
-      count: () => pendingConditions(A().data, A().settings).count || null,
-      run: () => A().setPanel('conflicts', { risk: true }),
-    },
-    {
-      id: 'monde', label: 'THE WORLD', hint: 'Carte plein écran : lieux, trajets, présence.',
+      id: 'monde', label: 'Carte & lieux', hint: 'Lieux, trajets, présence et carte au cœur du cadran.',
       icon: Compass, keep: () => true,
       run: () => { close(); A().openWorld(); },
-    },
-    {
-      id: 'carte', label: 'La carte au centre', hint: 'Poser le monde au cœur du cadran.',
-      icon: Crosshair, keep: () => true,
-      run: () => { close(); A().setWorld(!A().world); },
     },
     {
       id: 'personnes', label: 'Personnes', hint: 'Invités, familles, prestataires : le temps des autres.',
@@ -83,17 +72,7 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('people'),
     },
     {
-      id: 'lieux', label: 'Carte & lieux', hint: 'Les lieux du mariage, leurs horaires, leurs accès.',
-      icon: MapIcon, keep: (u) => u.wedding,
-      run: () => A().setPanel('map'),
-    },
-    {
-      id: 'live', label: 'Mode LIVE', hint: 'DJ et musiciens, en direct.',
-      icon: Radio, keep: (u) => u.wedding && u.hasWedding,
-      run: () => { close(); A().setSoundLive(true, null); },
-    },
-    {
-      id: 'jourj', label: 'Jour J · Live', hint: 'Le déroulé réel, heure par heure.',
+      id: 'jourj', label: 'Jour J', hint: 'Déroulé réel, coordination et musique en direct.',
       icon: CalendarHeart, keep: (u) => u.wedding && u.hasWedding,
       run: () => { close(); A().setHorsLoge(true); },
     },
@@ -106,29 +85,14 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('rings'),
     },
     {
-      id: 'memoire', label: 'Mémoire vivante', hint: 'Photos, textes et sons laissés par les moments.',
+      id: 'memoire', label: 'Mémoire', hint: 'Souvenirs, replay, capsules et transmission.',
       icon: ImageIcon, keep: () => true,
       run: () => A().setPanel('memory'),
-    },
-    {
-      id: 'forever', label: 'Forever', hint: 'Capsules scellées, livre de vie, transmissions.',
-      icon: BookOpen, keep: () => true,
-      run: () => A().openForever(),
-    },
-    {
-      id: 'replay', label: 'Replay', hint: 'Revoir la journée telle qu’elle a eu lieu, pas telle qu’elle était prévue.',
-      icon: Clapperboard, keep: (u) => u.hasWedding,
-      run: () => { close(); A().setReplay(true); },
     },
     {
       id: 'journal', label: 'Historique', hint: 'Chaque modification, annulable, réversible.',
       icon: History, keep: () => true,
       run: () => A().setPanel('journal'),
-    },
-    {
-      id: 'origines', label: 'Origines', hint: 'L’année de naissance qui ouvre l’échelle d’une vie.',
-      icon: CalendarClock, keep: () => true,
-      run: () => A().openSettings('calendars'),
     },
     {
       id: 'soundtrack', label: 'Soundtrack', hint: 'La partition du mariage, négociée avec les artistes.',
@@ -156,7 +120,7 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('spaces'),
     },
     {
-      id: 'reglages', label: 'Réglages', hint: 'Langue, apparence, fuseaux, intégrations, données.',
+      id: 'reglages', label: 'Réglages', hint: 'Identité, origines, langue, apparence et données.',
       icon: Settings2, keep: () => true,
       run: () => A().openSettings(),
     },
