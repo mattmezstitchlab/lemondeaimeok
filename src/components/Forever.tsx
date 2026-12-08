@@ -5,6 +5,7 @@ import { useApp } from '../lib/store';
 import { AddMemory, useForever, MemoryMedia, AuthBadge, saveBlobAs } from './ForeverCommon';
 import Page from './Page';
 import { buildArchive } from '../lib/archive';
+import { checkFiche, ficheFingerprint } from '../lib/fiche';
 import { chaptersOrdered, composeBook } from '../lib/forever';
 
 export default function ForeverPage() {
@@ -13,6 +14,8 @@ export default function ForeverPage() {
   const [tab, setTab] = useState<'memories' | 'capsules' | 'book' | 'keep'>('memories');
   const [adding, setAdding] = useState(false);
   const [arch, setArch] = useState<{ done: number; total: number; label: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [verdict, setVerdict] = useState<'same' | 'changed' | 'unknown' | null>(null);
   const exportArchive = async () => {
     if (!F) return;
     setArch({ done: 0, total: 0, label: 'Préparation' });
@@ -86,6 +89,23 @@ export default function ForeverPage() {
             <p className="text-sm">Un disque chez vous, un cloud personnel, un proche. Aucune conservation éternelle n’est garantie par l’application — la transmission est un geste, pas un service.</p>
             <p className="text-sm" style={{ color: 'var(--dim)' }}>Ce dossier n’est ni un testament, ni un dispositif juridique successoral.</p>
           </div>
+          {F.W && (() => {
+            const cur = ficheFingerprint(useApp.getState().data, F.W!, useApp.getState().settings.tz);
+            return (
+              <div className="card space-y-2">
+                <div className="lbl">Lire une empreinte</div>
+                <p className="text-sm">Chaque fiche du Jour J porte une empreinte. Si quelqu’un vous montre une fiche imprimée, saisissez son empreinte : vous saurez si le programme a changé depuis.</p>
+                <p className="text-sm" style={{ color: 'var(--dim)' }}>Une empreinte n’est pas une signature : elle ne prouve pas qui a imprimé la fiche, seulement si les deux versions disent la même chose.</p>
+                <div className="flex gap-2">
+                  <input className="field flex-1" placeholder="ex. 1NQD3VK" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={12} aria-label="Empreinte de la fiche" />
+                  <button className="btn-ghost shrink-0" onClick={() => setVerdict(checkFiche(code))} disabled={!code.trim()}>Vérifier</button>
+                </div>
+                {verdict === 'same' && <p className="text-sm" style={{ color: '#86efac' }}>Même programme : cette fiche correspond à ce que contient AIME aujourd’hui.</p>}
+                {verdict === 'changed' && <p className="text-sm" style={{ color: '#ff6b57' }}>Programme changé depuis l’impression : quelque chose a bougé (un horaire, un lieu, un état, un vécu). Comparez avant de vous fier à la fiche. Empreinte actuelle : <span className="mono">{cur}</span>.</p>}
+                {verdict === 'unknown' && <p className="text-sm" style={{ color: '#fcd34d' }}>Empreinte illisible, ou aucun mariage actif : rien à comparer.</p>}
+              </div>
+            );
+          })()}
           <button className="btn-solid" onClick={exportArchive} disabled={!!arch}>
             <Download size={16} className="inline mr-2 -mt-0.5" />
             {arch ? `${arch.label}${arch.total ? ` · ${arch.done}/${arch.total}` : ''}` : 'Construire le dossier de transmission'}

@@ -15,6 +15,7 @@ import { dayStart, fmtTime } from './tz';
 import { dur } from './tz';
 import { legendOf, speechMeta, speechOfMoment, type MomentSpeech } from './speech';
 import { dayMoments } from './forever';
+import { useApp } from './store';
 
 const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 
@@ -141,6 +142,21 @@ export function ficheHtml(data: Data, st: Settings, W: WeddingCfg): string {
     <span class="code">${MARK} ${print} · ${rows.length} moments · ${new Date(W.date).toISOString().slice(0, 10)} · FIN-FICHE</span>
   </div>
   </body></html>`;
+}
+
+/**
+ * Lire une empreinte : la fiche retrouvée dit si elle est encore vraie.
+ *
+ * Un code seul ne prouve rien ; il ne vaut que comparé au programme. On répond
+ * trois choses distinctes — même programme, programme changé, code illisible —
+ * et jamais « authentique » : la fiche n'est pas signée.
+ */
+export function checkFiche(code: string): 'same' | 'changed' | 'unknown' {
+  const W = useApp.getState().settings.wedding; if (!W) return 'unknown';
+  const real = ficheFingerprint(useApp.getState().data, W, useApp.getState().settings.tz);
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!clean) return 'unknown';
+  return clean === real ? 'same' : 'changed';
 }
 
 /** Ouvre la fiche dans une fenêtre autonome. Retourne false si le navigateur la bloque. */
