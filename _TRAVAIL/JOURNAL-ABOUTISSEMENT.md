@@ -207,6 +207,30 @@ Prouvé : empreinte imprimée `GJBYHP` → « même programme » ; ajout d'un mo
 
 ---
 
+## 10 bis. Les parcours sont rejouables
+
+`npm run verify` reconstruit l'application et rejoue trois parcours — les trois temps
+de la doctrine. **54 vérifications, aucune erreur console.**
+
+| Parcours | Vérifie | Nombre |
+|---|---|---|
+| `memoire-vivante` | personnes, liens réciproques, liens privés, générations, constellation, étendue des vies | 14 |
+| `vivre-et-transmettre` | vécu déclaré, risque assumé puis réexaminé, fiche A4, empreinte juste et fausse, livre composé, dossier relu | 25 |
+| `preparer` | 10 échelles, 10 dimensions, 15 panneaux, mini-site, salon, import ICS, causalité, historique réversible | 15 |
+
+Ils vivent dans `preview/parcours/`, à côté du harnais — **pas dans `src/`** : ce n'est
+pas l'application, c'est l'outil qui la regarde. `jsdom` n'a pas été ajouté aux
+dépendances du projet ; le harnais l'emprunte où il se trouve.
+
+**Défaut réel trouvé par le parcours « vivre »** : `conflictWindow` bornait la fenêtre,
+en mode mariage, à `[now − 1 j, max(now + 14 j, date + 2 j)]`. Le lendemain du mariage,
+la journée n'était plus regardée : les conflits de ce qui avait coincé devenaient
+invisibles, et l'on ne pouvait plus assumer un risque vécu avec sa raison. La fenêtre
+couvre désormais le jour J, passé compris — et les risques assumés arrivent enfin dans
+le dossier transmis.
+
+---
+
 ## 11. Motto tenu
 
 > **AIME — Une identité. Tout est lié.**
