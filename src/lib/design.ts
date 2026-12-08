@@ -280,7 +280,10 @@ export interface ComposantDS {
 
 export type FamilleDS =
   | 'identite' | 'couleurs' | 'typographie' | 'geometrie' | 'boutons' | 'champs'
-  | 'conteneurs' | 'medias' | 'etats' | 'temps' | 'accessibilite' | 'modeles';
+  | 'conteneurs' | 'medias' | 'etats' | 'temps' | 'accessibilite' | 'modeles'
+  /* Les cinq familles de la V2. Elles ne remplacent rien : elles répondent à
+     des questions que les douze premières ne posaient pas. */
+  | 'laboratoire' | 'export' | 'mesure' | 'grammaire' | 'journal';
 
 export const COMPOSANTS: ComposantDS[] = [
   /* --- boutons --- */
@@ -491,6 +494,11 @@ export const PLANCHES: FamillePlanche[] = [
   { id: 'temps', numero: '10', titre: 'Temps, mouvement et causalité', sous: 'Dix dimensions, anneaux, transitions, passé-présent-futur', objectif: 'Sentir que le temps est un espace, pas une ligne.' },
   { id: 'accessibilite', numero: '11', titre: 'Accessibilité universelle', sous: 'Contrastes mesurés, clavier, cibles, alternatives', objectif: 'Vérifier, pas déclarer.' },
   { id: 'modeles', numero: '12', titre: 'Modèles et écrans complets', sous: 'Les assemblages réels, reliés aux 79 fiches', objectif: 'Voir un composant dans son vrai contexte.' },
+  { id: 'laboratoire', numero: '13', titre: 'Laboratoire vivant', sous: 'Trois portées, une cascade, six expressions du même objet', objectif: 'Régler, voir l’effet, revenir — sans recharger.' },
+  { id: 'export', numero: '14', titre: 'Export et sauvegarde', sous: 'Sept livrables réels, testés avant d’être annoncés', objectif: 'Emporter le système, et pouvoir le restaurer.' },
+  { id: 'mesure', numero: '15', titre: 'Mesure du temps', sous: 'L’ambition des 80 %, et le protocole qui la rend vraie', objectif: 'Transformer une ambition en nombre mesuré.' },
+  { id: 'grammaire', numero: '16', titre: 'Grammaire et ton', sous: 'Six règles d’écriture, un lexique, une signature', objectif: 'Parler AIME sans inventer un second ton.' },
+  { id: 'journal', numero: '17', titre: 'Journal et décisions', sous: 'Ce qui a changé, pourquoi, et ce qui attend', objectif: 'Ne pas se contredire en trois mois.' },
 ];
 
 /* ═══════════════════════════════════════════════════════ 12. EXPORT & MESURE */

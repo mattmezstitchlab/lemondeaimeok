@@ -170,9 +170,10 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
   if (ongletDesign) {
     click(ongletDesign); await wait(1200);
     const t0 = txt();
-    plancheOk = /La planche maître/.test(t0) && /Living Design System/.test(t0) && qa('.ds-sommaire-item').length === 12;
-    /* Douze familles, douze entêtes : la planche couvre tout le périmètre. */
-    familleOk = qa('.ds-famille-barre').length === 12;
+    plancheOk = /La planche maître/.test(t0) && /Living Design System/.test(t0) && qa('.ds-sommaire-item').length === 17;
+    /* Dix-sept familles, dix-sept entêtes : les douze de la V1, plus les
+       cinq que la V2 ajoute (laboratoire, export, mesure, grammaire, journal). */
+    familleOk = qa('.ds-famille-barre').length === 17;
     /* Le défaut des boutons est reproduit ET corrigé, mesuré sur place. */
     if (qa('.ds-famille-barre').some((b) => /Boutons/.test(b.textContent))) {
       click(qa('.ds-famille-barre').find((b) => /Boutons/.test(b.textContent))); await wait(700);
@@ -197,8 +198,8 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
       }
     }
   }
-  check('la planche maître s’ouvre avec ses douze familles', plancheOk);
-  check('les douze familles sont toutes présentes', familleOk);
+  check('la planche maître s’ouvre avec ses dix-sept familles', plancheOk);
+  check('les dix-sept familles sont toutes présentes', familleOk);
   check('le défaut des boutons est reproduit puis corrigé', defautOk);
   check('le vérificateur de contrastes retrouve 1.00:1 puis se corrige', verifOk);
 
@@ -244,7 +245,7 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
     const vide = /Aucune famille ne correspond/.test(txt());
     const retour = qa('button').find((b) => /^Tout revoir$/.test((b.textContent || '').trim()));
     if (retour) { click(retour); await wait(300); }
-    rechercheOk = filtrees >= 1 && filtrees < 12 && vide && qa('.ds-sommaire-item').length === 12;
+    rechercheOk = filtrees >= 1 && filtrees < 17 && vide && qa('.ds-sommaire-item').length === 17;
   }
   check('la recherche filtre les familles et sait revenir', rechercheOk);
 
@@ -271,6 +272,150 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
       || !/ds-|design/.test(w.localStorage.getItem('aime:galerie:surcouche') || '');
   } catch { plancheIsolante = false; }
   check('la planche n’écrit aucun réglage', plancheIsolante);
+
+  /* ═══════════════════════════════════════════════ DESIGN SYSTEM V2 ═══════
+     Ces contrôles vérifient que la V2 fait ce qu'elle annonce : régler
+     vraiment, sur trois portées, changer d'univers, et produire des octets. */
+
+  /* Le laboratoire : la barre flottante et l'interrupteur d'univers. */
+  let barre2Ok = false;
+  {
+    const barre = w.document.querySelector('.pf-barre');
+    const univ = w.document.querySelector('.pf-univers');
+    const page = w.document.querySelector('.ds-page');
+    barre2Ok = !!barre && !!univ && page.getAttribute('data-moteur') === 'origine'
+      && !page.getAttribute('style'); // aucune variable posée tant qu'on n'a rien touché
+  }
+  check('la barre flottante est posée, la planche reste aux valeurs d’origine', barre2Ok);
+
+  /* Ouvrir le panneau : dix catégories, trois portées. */
+  let feuilleOk = false;
+  {
+    const poignee = w.document.querySelector('.pf-poignee');
+    if (poignee) { click(poignee); await wait(700); }
+    feuilleOk = qa('.pf-feuille').length === 1 && qa('.pf-categorie').length === 10 && qa('.pf-portee').length === 3;
+  }
+  check('le panneau ouvre dix catégories et trois portées', feuilleOk);
+
+  /* Un réglage réel : le rayon du bouton doit changer la variable ET la page. */
+  let reglage2Reel = false;
+  {
+    const rayon = qa('.pf-categorie').find((b) => /Rayons/.test(b.textContent));
+    if (rayon) { click(rayon); await wait(500); }
+    const r = qa('.pf-reglages input[type="range"]')[0];
+    if (r) {
+      saisir(r, '18'); await wait(600);
+      const page = w.document.querySelector('.ds-page');
+      const st = page.getAttribute('style') || '';
+      reglage2Reel = /--ds-rayon-bouton:\s*18px/.test(st) && page.getAttribute('data-moteur') === 'actif';
+    }
+  }
+  check('un réglage change réellement la variable appliquée', reglage2Reel);
+
+  /* L'univers Jour : l'encre doit suivre, pas rester l'ivoire de Nuit. */
+  let univers2Ok = false;
+  {
+    const jour = qa('.pf-univers-bouton')[0];
+    if (jour) { click(jour); await wait(700); }
+    const st = w.document.querySelector('.ds-page').getAttribute('style') || '';
+    const fond = (st.match(/--ds-bg:\s*([^;]+)/) || [])[1] || '';
+    const encre = (st.match(/--ds-texte:\s*([^;]+)/) || [])[1] || '';
+    /* Jour = fond clair #f7f4ee et encre chaude #15130f. Si l'encre restait
+       #f3f0e8, on aurait de l'ivoire sur ivoire : le défaut que le système
+       doit rendre impossible. */
+    univers2Ok = /#f7f4ee/i.test(fond) && /#15130f/i.test(encre);
+  }
+  check('l’univers Jour assombrit son encre — pas d’ivoire sur ivoire', univers2Ok);
+
+  /* Le retour à l'origine : réinitialiser remet tout à zéro. */
+  let reset2Ok = false;
+  {
+    click(qa('.pf-univers-mono')[0]); await wait(400);          // mono
+    click(qa('.pf-univers-bouton')[0]); await wait(400);        // → jour
+    click(qa('.pf-univers-bouton')[0]); await wait(400);        // → nuit
+    const reset = qa('button').find((b) => /^Réinitialiser$/.test((b.textContent || '').trim()));
+    if (reset) { click(reset); await wait(600); }
+    const st = w.document.querySelector('.ds-page').getAttribute('style') || '';
+    reset2Ok = /--ds-bg:\s*#030305/i.test(st);
+  }
+  check('réinitialiser ramène l’univers Nuit et ses valeurs', reset2Ok);
+
+  /* Fermer le panneau : la planche reste utilisable. */
+  let ferme2Ok = false;
+  {
+    const f = w.document.querySelector('.pf-fermer');
+    if (f) { click(f); await wait(500); }
+    ferme2Ok = qa('.pf-feuille').length === 0 && qa('.pf-barre').length === 1;
+  }
+  check('fermer le panneau laisse la barre et la planche en place', ferme2Ok);
+
+  /* L'export : le bouton ZIP doit produire une archive non vide.
+     On ouvre la famille 14 d'abord — un contrôle qui dépend de l'état laissé
+     par un autre contrôle est un contrôle fragile. */
+  let zip2Ok = false;
+  {
+    const barre = qa('.ds-famille-barre').find((b) => /Export et sauvegarde/.test(b.textContent || ''));
+    if (barre && barre.getAttribute('aria-expanded') !== 'true') { click(barre); await wait(900); }
+    const ancienBlob = w.URL.createObjectURL;
+    let octets = 0;
+    w.URL.createObjectURL = (b) => { octets = b && b.size ? b.size : 0; return ancienBlob ? ancienBlob(b) : 'blob:x'; };
+    const carte = qa('.ds-export-case').find((c) => /ZIP/i.test(c.textContent));
+    const bouton = carte && carte.querySelector('button');
+    if (bouton) { click(bouton); await wait(4000); }
+    w.URL.createObjectURL = ancienBlob;
+    zip2Ok = octets > 20000;
+  }
+  check('l’export ZIP produit une archive réelle', zip2Ok);
+
+  /* Les sept livrables sont annoncés ET cliquables. */
+  let livrables2Ok = false;
+  {
+    const boutons = qa('.ds-export-case button');
+    livrables2Ok = qa('.ds-export-case').length === 7
+      && boutons.length === 7
+      && boutons.every((b) => !b.disabled && /Télécharger/.test(b.textContent));
+  }
+  check('les sept livrables sont réels, aucun bouton mort', livrables2Ok);
+
+  /* Les trois portées : une surcharge de famille doit poser SA variable,
+     montrer « exception », et disparaître au retour à l'héritage. */
+  let portees2Ok = false;
+  {
+    /* Totalement autonome : on rouvre, on remet à zéro, on choisit la portée
+       ET la catégorie. Un contrôle qui hérite de l'état laissé par un autre
+       échoue un jour sur deux — et ne prouve rien quand il passe. */
+    const ouvrir = async () => {
+      if (!w.document.querySelector('.pf-feuille')) {
+        const poignee = w.document.querySelector('.pf-poignee');
+        if (poignee) { click(poignee); await wait(700); }
+      }
+    };
+    await ouvrir();
+    const reset = qa('.pf-feuille-actions button').find((b) => /^Réinitialiser$/.test((b.textContent || '').trim()));
+    if (reset) { click(reset); await wait(600); }
+    await ouvrir();
+
+    const pFamille = qa('.pf-portee').find((b) => /Famille/.test(b.textContent));
+    if (pFamille) { click(pFamille); await wait(600); }
+    /* La catégorie « Rayons » peut déjà être ouverte : cliquer dessus la
+       refermerait. On lit l'état avant d'agir, comme le ferait une personne. */
+    const catRayons = qa('.pf-categorie').find((b) => /Rayons/.test(b.textContent));
+    if (catRayons && catRayons.getAttribute('aria-expanded') !== 'true') {
+      click(catRayons); await wait(700);
+    }
+
+    const r = w.document.querySelector('.pf-surcharges input[type="range"]');
+    if (r) { saisir(r, 22); await wait(800); }
+    const st = w.document.querySelector('.ds-page').getAttribute('style') || '';
+    const posee = /--ds-[a-z]+-rayon:\s*22px/.test(st);
+    const badge = (qa('.pf-origine')[0] || {}).textContent || '';
+    const revenir = qa('.pf-revenir').length === 1;
+    if (revenir) { click(qa('.pf-revenir')[0]); await wait(700); }
+    const apres = w.document.querySelector('.ds-page').getAttribute('style') || '';
+    const retiree = !/--ds-[a-z]+-rayon:\s*22px/.test(apres);
+    portees2Ok = posee && /exception/.test(badge) && revenir && retiree;
+  }
+  check('une surcharge de famille se pose, se nomme et se défait', portees2Ok);
 
   /* Retour à l'inventaire : la planche ne doit pas laisser de trace bloquante. */
   const ongletInv = qa('button').find((b) => (b.textContent || '').trim().startsWith('Inventaire'));

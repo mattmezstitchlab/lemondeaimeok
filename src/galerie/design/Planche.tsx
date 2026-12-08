@@ -16,11 +16,15 @@
  * manipulant. C'est la réponse à « je ne veux pas lire une notice ».
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   PLANCHES, synthese, exporterRegistre, COMPOSANTS,
   type FamilleDS,
 } from '../../lib/design';
+import { Panneau } from './Panneau';
+import { useMoteur } from './moteur';
+import { FamilleLaboratoire, FamilleExport, FamilleMesure } from './Familles4';
+import { FamilleGrammaire, FamilleJournal } from './Familles5';
 import {
   FamilleIdentite, FamilleCouleurs, FamilleTypographie, FamilleGeometrie, RegistreTokens,
 } from './Familles1';
@@ -36,6 +40,30 @@ export default function Planche() {
   const [tout, setTout] = useState(false);
   const colRef = useRef<HTMLDivElement>(null);
   const syn = useMemo(() => synthese(), []);
+
+  /* ── le laboratoire ────────────────────────────────────────────────────
+     `actif` vaut FALSE au départ : la planche s'ouvre exactement comme dans
+     la V1, avec ses valeurs réelles. Le premier geste dans le panneau
+     l'active — personne ne se retrouve devant une page transformée sans
+     l'avoir demandé. */
+  const moteur = useMoteur();
+  const [reglagesActifs, setReglagesActifs] = useState(false);
+  const [panneauOuvert, setPanneauOuvert] = useState(false);
+
+  const activer = useCallback((v: boolean) => {
+    setReglagesActifs(v);
+    if (v) setPanneauOuvert(true);
+  }, []);
+
+  /* Toute modification d'un réglage active l'application : on ne peut pas
+     tourner un curseur sans que quelque chose bouge, ce serait un faux
+     contrôle. Le bouton reste là pour revenir aux valeurs d'origine. */
+  useEffect(() => {
+    /* `modifie` passe à true au premier réglage, quelle que soit la portée.
+       C'est le seul signal fiable : comparer l'objet à ETAT_DEFAUT ne
+       fonctionnerait pas au départ, puisque c'est exactement la référence. */
+    if (moteur.etat.modifie) setReglagesActifs(true);
+  }, [moteur.etat.modifie]);
 
   const basculer = useCallback((id: string) => {
     setOuverts((prev) => {
@@ -97,7 +125,11 @@ export default function Planche() {
   };
 
   return (
-    <div className="ds-page">
+    <div
+      className={`ds-page ${reglagesActifs ? 'ds-regle' : ''}`}
+      data-moteur={reglagesActifs ? 'actif' : 'origine'}
+      style={reglagesActifs ? (moteur.variables as React.CSSProperties) : undefined}
+    >
       {/* ---------------------------------------------------------- entête */}
       <header className="ds-entete">
         <div className="ds-entete-gauche">
@@ -187,7 +219,7 @@ export default function Planche() {
                   <span className="ds-famille-barre-objectif ds-petit">{f.objectif}</span>
                   <span className="ds-famille-barre-chevron" aria-hidden>{ouvert ? '−' : '+'}</span>
                 </button>
-                {ouvert && <div className="ds-famille-contenu">{contenu(f.id)}</div>}
+                {ouvert && <div className="ds-famille-contenu">{contenu(f.id, moteur)}</div>}
               </div>
             );
           })}
@@ -217,12 +249,26 @@ export default function Planche() {
           </footer>
         </main>
       </div>
+
+      {/* ─────────────────────────────────────────── la barre flottante ──
+          Elle est le centre de contrôle : dix catégories repliables, trois
+          portées, l'interrupteur d'univers. Elle vit en `position: fixed`,
+          donc elle ne participe pas au flux de la planche. */}
+      <Panneau
+        moteur={moteur}
+        ouvert={panneauOuvert}
+        onOuvrir={setPanneauOuvert}
+        actif={reglagesActifs}
+        onActif={activer}
+      />
     </div>
   );
 }
 
-/** Le corps d'une famille. Une seule table de correspondance, lisible. */
-function contenu(id: FamilleDS) {
+/** Le corps d'une famille. Une seule table de correspondance, lisible.
+ *  Le moteur est passé explicitement aux deux familles qui en ont besoin :
+ *  pas de contexte global, pas de variable de module — une dépendance visible. */
+function contenu(id: FamilleDS, moteur: ReturnType<typeof useMoteur>) {
   switch (id) {
     case 'identite': return <FamilleIdentite />;
     case 'couleurs': return <FamilleCouleurs />;
@@ -236,5 +282,12 @@ function contenu(id: FamilleDS) {
     case 'temps': return <FamilleTemps />;
     case 'accessibilite': return <FamilleAccessibilite />;
     case 'modeles': return <FamilleModeles />;
+    /* La V2 : le laboratoire a besoin du moteur, l'export aussi. Les deux
+       sont montés dans `Planche` parce qu'ils partagent son état. */
+    case 'laboratoire': return <FamilleLaboratoire moteur={moteur} />;
+    case 'export': return <FamilleExport moteur={moteur} />;
+    case 'mesure': return <FamilleMesure />;
+    case 'grammaire': return <FamilleGrammaire />;
+    case 'journal': return <FamilleJournal />;
   }
 }
