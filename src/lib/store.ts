@@ -295,7 +295,12 @@ export const useApp = create<AppState>((set, get) => {
     },
     railOpen: false, setRailOpen: (b) => set({ railOpen: b }),
     filtersOpen: false, setFiltersOpen: (b) => set({ filtersOpen: b }),
-    landing: false, setLanding: () => undefined,
+    landing: false, setLanding(b) {
+      const s = get();
+      if (b && (s.draft || s.proposal) && !window.confirm('Revenir à l’accueil sans valider le brouillon ou la proposition ?')) return;
+      if (b && s.horsLoge) get().setHorsLoge(false);
+      set(b ? { landing: true, panel: null, selected: null, draft: null, proposal: null, preview: null, pin: null, sheetPlus: false, railOpen: false, filtersOpen: false, art: false, film: false, replayOpen: false, constellationOpen: false, worldOpen: false, worldJump: null, soundLive: false, soundLiveFor: null, dreamCreate: false, trailerOpen: false, foreverSim: null } : { landing: false });
+    },
     sheetPlus: false,
     setSheetPlus(b) { set({ sheetPlus: b }); },
     /* « + » → temps libre : la première plage où le moteur ne voit personne. Aucune création implicite. */
@@ -306,7 +311,7 @@ export const useApp = create<AppState>((set, get) => {
       get().toast(`${fmtShort(slot.start, s.settings.tz)} · ${fmtTime(slot.start, s.settings.tz, s.settings.hour12)} — ${dur(slot.end - slot.start)} ${t('de temps libre')}`, { action: { label: t('Poser ce moment'), run: () => get().openDraft(slot.start, slot.end) } });
       set({ focus: slot.start, follow: false, zoomTarget: 2 });
     },
-    dreamCreate: false, setDreamCreate: (b) => { if (b) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } } set({ dreamCreate: b, ...(b ? { landing: false } : {}) }); },
+    dreamCreate: false, setDreamCreate: (b) => { if (b) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } } set({ dreamCreate: b }); },
     dreamTab: 'lobby', setDreamTab: (t) => set({ dreamTab: t }),
     openDream(tab) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } set((s) => ({ panel: 'dream', dreamTab: tab ?? s.dreamTab, landing: false, selected: null, draft: null, proposal: null, film: false, worldOpen: false, horsLoge: false })); },
     trailerOpen: false, trailerStart: -1, setTrailer: (b, start) => set({ trailerOpen: b, trailerStart: start ?? -1, ...(b ? { film: false, worldOpen: false, horsLoge: false, soundLive: false } : {}) }),
