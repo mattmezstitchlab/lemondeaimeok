@@ -28,15 +28,15 @@ export default function TopBar() {
     const w = conflictWindow(s.settings, Math.floor(Date.now() / 3600000) * 3600000);
     return findConflicts(s.data, s.settings, w[0], w[1]).some((c) => c.hard);
   });
-  const home = () => { const s = A(); s.setPanel(null); s.select(null); s.setDraft(null); s.setProposal(null); s.setSheetPlus(false); s.goNow(); };
-  const login = () => { if (user) { A().setPanel('account'); return; } if (!signInWithGoogle('AIME')) A().setPanel('account'); };
+  const home = () => A().setLanding(true);
+  const login = () => A().setPanel('account');
   const initial = (user?.email || '?')[0].toUpperCase();
   const dot = sync === 'synced' ? '#86efac' : sync === 'saving' ? 'var(--glow)' : sync === 'idle' ? 'var(--dim)' : '#fbbf24';
 
   return (
     <header className="topbar fixed top-0 inset-x-0 z-50 flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-[4.4rem] sm:h-[4.8rem]">
-      <button onClick={home} className="flex items-center gap-2.5 min-w-0 shrink-0" aria-label={t('AIME · retour au cadran')}>
-        <span className="text-[12px] sm:text-[14px] tracking-[.2em] sm:tracking-[.28em] font-semibold whitespace-nowrap">AIME</span>
+      <button onClick={home} className="flex items-center gap-2.5 min-w-0 shrink-0" aria-label={t('AIME · retour à l’accueil')}>
+        <span className="text-[12px] sm:text-[14px] tracking-[.2em] sm:tracking-[.28em] font-semibold whitespace-nowrap">AIME®</span>
         <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: dot }} title={`${t('Synchronisation')} : ${sync}`} aria-label={`${t('Synchronisation')} : ${sync}`} />
       </button>
 
