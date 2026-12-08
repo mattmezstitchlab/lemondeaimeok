@@ -1,0 +1,68 @@
+# ─────────────────────────────────────────────────────────────────────
+#  En-têtes HTTP servis par Cloudflare Pages.
+#  Ils remplacent ce que Vercel/Netlify faisaient implicitement.
+# ─────────────────────────────────────────────────────────────────────
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), microphone=(), camera=(), payment=(), usb=()
+
+  # ── Content-Security-Policy ────────────────────────────────────────
+  # Écrite pour ce que l'application fait VRAIMENT. Toute ouverture est
+  # nommée ; si une intégration casse, on l'ajoute ici en connaissance.
+  #
+  #  script-src   : PAS de 'unsafe-inline'. Vérifié : index.html ne contient
+  #                 aucun script inline, seulement le module Vite. Un script
+  #                 injecté (XSS) ne peut donc pas s'exécuter. Si un jour une
+  #                 balise inline devient nécessaire, lui donner un nonce
+  #                 plutôt que rouvrir 'unsafe-inline'.
+  #
+  #                 PAS de 'unsafe-eval' non plus. Le bundle contient un
+  #                 `new Function(...)` : c'est le polyfill de setImmediate
+  #                 (utilisé par JSZip pour l'export d'archive). Il n'appelle
+  #                 `new Function` QUE si on lui passe une chaîne au lieu
+  #                 d'une fonction — ce que ce code ne fait jamais. Vérifié.
+  #                 → Si l'export d'archive cesse de fonctionner un jour,
+  #                   chercher de ce côté AVANT d'ouvrir 'unsafe-eval'.
+  #  style-src    : 'unsafe-inline' requis par Tailwind et les styles
+  #                 calculés de Framer Motion et du cadran SVG.
+  #  img-src      : data: et blob: servent aux photos compressées côté
+  #                 navigateur ; https: couvre les tuiles de carte et les
+  #                 pochettes de plateformes musicales.
+  #  connect-src  : OpenStreetMap (tuiles + itinéraires + Nominatim),
+  #                 Open-Meteo (météo), Supabase (sync/auth, à venir).
+  #  frame-src    : les lecteurs intégrés Spotify, Deezer, Apple Music,
+  #                 YouTube (version nocookie).
+  #  worker-src   : service worker de la PWA.
+  #
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://routing.openstreetmap.de https://nominatim.openstreetmap.org https://geocoding-api.open-meteo.com https://archive-api.open-meteo.com https://api.open-meteo.com; frame-src https://open.spotify.com https://embed.music.apple.com https://widget.deezer.com https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
+
+# ── Assets versionnés : immuables ─────────────────────────────────────
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# ── Coquille : jamais en cache, sinon une mise à jour ne se voit pas ──
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# ── manifeste et favicon : quelques jours ─────────────────────────────
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=86400
+
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
+# ── Avant-première : pas d'indexation par les moteurs ─────────────────
+# À retirer le jour de l'ouverture publique (voir README).
+/robots.txt
+  Cache-Control: public, max-age=3600
+
+# ── Service worker : toujours revalidé ────────────────────────────────
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate

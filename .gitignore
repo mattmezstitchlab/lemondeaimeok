@@ -26,3 +26,13 @@ dist-ssr
 
 # Aperçu local (outils de diagnostic, jamais chargés par l’application)
 preview/shots/
+
+# ── Secrets et environnements (jamais versionnés) ────────────────────
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+.wrangler
+.wrangler.toml.bak

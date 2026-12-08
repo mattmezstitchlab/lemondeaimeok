@@ -231,6 +231,38 @@ le dossier transmis.
 
 ---
 
+## 12. Préparation au déploiement Cloudflare (préproduction)
+
+**Défaut de sécurité majeur corrigé.** `index.html` — depuis le commit initial —
+contenait deux scripts d'instrumentation de la plateforme de génération : un
+enregistreur de session **rrweb** (clics, frappe clavier hors champs de saisie,
+mouvements de souris, enregistrement du DOM) et un compteur de vues envoyant
+l'identifiant du visiteur à `designarena.ai`. **6 305 octets.** Les deux partaient
+en production et auraient enregistré les sessions des visiteurs de
+lemondeaime.com. Ils sont retirés ; le build ne contient plus aucune occurrence.
+
+| Fichier | Rôle |
+|---|---|
+| `wrangler.toml` | projet Pages, environnements production/préproduction, **aucun secret** |
+| `public/_headers` | CSP stricte (`script-src 'self'`, sans `unsafe-inline` ni `unsafe-eval`), HSTS-adjacents, cache |
+| `public/_redirects` | repli SPA, `www` → apex, **404 sur `/api/*`** |
+| `public/robots.txt` | préproduction non indexée |
+| `.env.example` | modèle commenté, `.env*` exclu par `.gitignore` |
+| `README.md` | paramètres Cloudflare exacts, domaine, backend manquant, auth à venir |
+
+**Deux pièges vérifiés plutôt que supposés :**
+- `vite.config.ts` réinjecte tout `VITE_*` / `NEXT_PUBLIC_*` dans `process.env` du
+  bundle. Une clé secrète ainsi nommée serait **publiée**. Documenté comme règle
+  sans exception.
+- Le bundle contient un `new Function` : polyfill `setImmediate` de JSZip, invoqué
+  seulement si on lui passe une chaîne, ce que le code ne fait pas. **Prouvé** par
+  le parcours `securite-csp` (simulation d'une CSP sans `unsafe-eval`).
+
+`api/*.js` est en style Vercel/Netlify et **ne s'exécute pas** sur Cloudflare Pages.
+Sans la règle 404, la réécriture SPA aurait renvoyé du HTML à la place du JSON.
+
+---
+
 ## 11. Motto tenu
 
 > **AIME — Une identité. Tout est lié.**
