@@ -8,7 +8,19 @@ const DAY = 864e5;
 const Q = 900000;
 
 export const own = (d: Data, u: Universe = 'life') => Object.values(d.moments).filter((m) => m.owner === 'me' && (m.universe || 'life') === u);
-export const conflictWindow = (s: Settings, now = Date.now()): [number, number] => (s.universe === 'wedding' && s.wedding ? [now - 864e5, Math.max(now + 14 * 864e5, s.wedding.date + 2 * 864e5)] : [now - 864e5, now + 14 * 864e5]);
+/**
+ * La fenêtre où les conflits sont regardés.
+ *
+ * En mode mariage, elle couvre le jour J — y compris quand il est passé. Avant,
+ * la borne haute était `date + 2 j` et la borne basse `now − 1 j` : le lendemain
+ * du mariage, la journée n'était plus dans la fenêtre, et les conflits de ce qui
+ * a coincé devenaient invisibles. Or c'est précisément le moment où l'on veut
+ * pouvoir les regarder puis les assumer, avec leur raison.
+ */
+export const conflictWindow = (s: Settings, now = Date.now()): [number, number] => {
+  if (s.universe === 'wedding' && s.wedding) return [Math.min(now - 864e5, s.wedding.date - 864e5), Math.max(now + 14 * 864e5, s.wedding.date + 2 * 864e5)];
+  return [now - 864e5, now + 14 * 864e5];
+};
 export const inU = (x: { universe?: Universe }, u?: Universe) => (x.universe || 'life') === (u || 'life');
 export const baseId = (key: string) => key.split('@')[0];
 

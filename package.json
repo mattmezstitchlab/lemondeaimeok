@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify:build": "vite build --config preview/vite.dev-verify.config.mts",
+    "verify:memoire": "node preview/parcours/memoire-vivante.cjs",
+    "verify:vivre": "node preview/parcours/vivre-et-transmettre.cjs",
+    "verify:preparer": "node preview/parcours/preparer.cjs",
+    "verify": "npm run verify:build && npm run verify:memoire && npm run verify:vivre && npm run verify:preparer"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.99.1",
