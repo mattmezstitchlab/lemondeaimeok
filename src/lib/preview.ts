@@ -13,6 +13,33 @@ export interface PData {
 const WIN = 30 * 36e5;
 const RINGS = ['moments', 'providers', 'travel', 'soundtrack'];
 
+/**
+ * Le passé réel, quand il existe.
+ *
+ * Deux sources, dans cet ordre — la seconde étant la seule preuve :
+ *  1. `lived` saisi (Jour J · « ça s'est passé comme prévu / décalé / autrement ») ;
+ *  2. le jour même, un moment déjà terminé est réputé vécu à son horaire prévu.
+ *
+ * Hors du jour J, rien n'est déduit : un moment passé sans `lived` n'entre pas
+ * dans le replay. C'est la règle de la grammaire temporelle — on n'affirme pas
+ * ce qu'on n'a pas observé.
+ *
+ * Renvoie `undefined` quand il n'y a aucun vécu : le replay reste alors
+ * inaccessible, plutôt que d'afficher une coquille vide.
+ */
+export function replayAt(data: Data, st: Settings, now: number): PData['replay'] {
+  const W = st.wedding; if (!W) return undefined;
+  const d0 = dayStart(W.date, st.tz), d1 = d0 + 864e5;
+  const isWeddingDay = now >= d0 && now < d1;
+  const lived: Record<string, { start: number; end: number }> = {};
+  for (const m of Object.values(data.moments)) {
+    if (m.owner !== 'me' || (m.isDemo ?? false) || !RINGS.includes(m.ring || 'moments')) continue;
+    if (m.lived) { lived[m.id] = { start: m.lived.start, end: m.lived.end }; continue; }
+    if (isWeddingDay && m.end <= now && !m.simulated) lived[m.id] = { start: m.start, end: m.end };
+  }
+  return Object.keys(lived).length ? { lived } : undefined;
+}
+
 export function buildPData(data: Data, st: Settings): PData | null {
   const W = st.wedding; if (!W || st.universe !== 'wedding') return null;
   const d0 = dayStart(W.date, st.tz);
@@ -24,6 +51,10 @@ export function buildPData(data: Data, st: Settings): PData | null {
     names: W.names, date: W.date, tz: st.tz, hour12: st.hour12, place: venue?.name || '', demo: moments.some((m) => m.isDemo),
     loc: { name: venue?.name || '', lat: venue?.lat ?? 46, lng: venue?.lng ?? 2.5 }, venues: W.venues, groups: W.groups, equipment: W.equipment,
     people: Object.values(data.people).filter((p) => p.universe === 'wedding'), moments, music: W.music,
+    // Le passé réel, quand il existe. On ne liste que les moments confirmés :
+    // un moment sans `lived` reste « prévu », jamais « vécu » par déduction.
+    // (Le jour même, tout moment terminé compte comme vécu — cf. `replayAt`.)
+    replay: replayAt(data, st, Date.now()),
   };
 }
 

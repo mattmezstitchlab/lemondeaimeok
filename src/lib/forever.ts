@@ -48,7 +48,16 @@ export const VIS_LABEL = { private: 'Privé · vous seul·e', shared: 'Partagé 
 export const KIND_LABEL = { photo: 'Photographie', video: 'Vidéo', audio: 'Enregistrement', text: 'Texte', moment: 'Moment marquant' } as const;
 
 /* ---------------- horaires réellement vécus ---------------- */
-export const livedOf = (m: Moment) => (m.lived ? { start: m.lived.start, end: m.lived.end, lived: true } : { start: m.start, end: m.end, lived: false });
+/**
+ * Le vécu d'un moment, et son degré de preuve.
+ *
+ * `lived: true`  → déclaré : quelqu'un a dit ce qui s'est passé.
+ * `lived: false` → seule l'intention existe ; les horaires renvoyés sont ceux du
+ *                  PROGRAMME, pas des faits. Les surfaces qui affichent cela
+ *                  doivent le dire (« prévu »), jamais le présenter comme vécu.
+ */
+export const livedOf = (m: Moment): { start: number; end: number; lived: boolean } =>
+  m.lived ? { start: m.lived.start, end: m.lived.end, lived: true } : { start: m.start, end: m.end, lived: false };
 export function dayMoments(data: Data, W: WeddingCfg, tz: string): Moment[] {
   const d0 = dayStart(W.date, tz); return Object.values(data.moments).filter((m) => m.universe === 'wedding' && m.owner === 'me' && (m.ring || 'moments') === 'moments' && m.start >= d0 - 2 * 36e5 && m.start < d0 + 36 * 36e5).sort((a, b) => a.start - b.start);
 }

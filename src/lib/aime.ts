@@ -14,9 +14,10 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Aperture, BookOpen, CalendarHeart, CloudSun, Compass, Crosshair, Film, GitBranch, History, Image as ImageIcon,
-  Layers, Map as MapIcon, Music2, Radio, Settings2, Share2, Sparkles, TriangleAlert, Users, Wallet, CalendarClock,
+  Layers, Map as MapIcon, Music2, Radio, Settings2, Share2, ShieldAlert, Sparkles, TriangleAlert, Users, Wallet, CalendarClock, Clapperboard,
 } from 'lucide-react';
 import { useApp, type Panel } from './store';
+import { pendingConditions } from './engine';
 
 export interface Universe {
   wedding: boolean;
@@ -27,6 +28,12 @@ export interface AimeEntry {
   id: string;
   label: string;
   hint?: string;
+  /**
+   * Un compte, quand l'entrée en porte un — jamais un ornement : il doit
+   * correspondre à un objet réel du moteur (conflits, conditions, jours).
+   * Absent = l'entrée n'a pas de quantité à annoncer.
+   */
+  count?: () => number | null;
   icon: LucideIcon;
   /** disponible dans l'univers courant ? */
   keep: (u: Universe) => boolean;
@@ -52,6 +59,13 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       id: 'conflits', label: 'Conflits', hint: 'Ce que le moteur voit se heurter, et pourquoi.',
       icon: TriangleAlert, keep: () => true,
       run: () => A().setPanel('conflicts'),
+    },
+    {
+      id: 'risques', label: 'À risque', hint: 'Ce qui pourrait ne pas tenir : conditions non remplies, logistique fragile.',
+      icon: ShieldAlert, keep: () => true,
+      // Même fenêtre que la fiche : la pastille ne peut pas mentir sur son contenu.
+      count: () => pendingConditions(A().data, A().settings).count || null,
+      run: () => A().setPanel('conflicts', { risk: true }),
     },
     {
       id: 'monde', label: 'THE WORLD', hint: 'Carte plein écran : lieux, trajets, présence.',
@@ -110,6 +124,11 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       id: 'forever', label: 'Forever', hint: 'Capsules scellées, livre de vie, transmissions.',
       icon: BookOpen, keep: () => true,
       run: () => A().openForever(),
+    },
+    {
+      id: 'replay', label: 'Replay', hint: 'Revoir la journée telle qu’elle a eu lieu, pas telle qu’elle était prévue.',
+      icon: Clapperboard, keep: (u) => u.hasWedding,
+      run: () => { close(); A().setReplay(true); },
     },
     {
       id: 'journal', label: 'Historique', hint: 'Chaque modification, annulable, réversible.',

@@ -90,6 +90,7 @@ export default function MomentSheet() {
           {m.status === 'tentative' && <span className="badge">provisoire</span>}
           {m.shareCode && <span className="badge"><Share2 size={11} className="inline -mt-0.5" /> {m.shareOwner ? 'partagé' : m.sharePerm === 'read' ? 'lecture' : 'collab'}</span>}
         </div>
+        {!isDraft && <LivedRow m={m} patch={patch} tz={st.tz} hour12={st.hour12} />}
         {lock.locked && <p className="text-[0.98rem] flex items-start gap-2" style={{ color: 'var(--glow)' }}><Lock size={16} className="mt-1 shrink-0" />Engagement confirmé avec {lock.who.join(', ')} : tout déplacement leur sera proposé, jamais imposé.</p>}
         {readOnly && <p className="text-[0.98rem] flex items-center gap-2" style={{ color: 'var(--glow)' }}><Lock size={16} />Vous consultez ce moment en lecture seule.</p>}
       </div>
@@ -155,6 +156,39 @@ function DateField({ label, ts, tz, onApply, error }: { label: string; ts: numbe
       </div>
       {error && <span className="text-[11px]" style={{ color: '#f9a8d4' }}>{error}</span>}
     </label>
+  );
+}
+
+/**
+ * Le vécu, dans la fiche du moment — la même déclaration que dans le Jour J,
+ * au même endroit logique : juste sous les horaires qu'elle corrige.
+ *
+ * Trois états seulement, et aucun formulaire :
+ *  - à venir            → rien à déclarer ; on le dit et on s'arrête ;
+ *  - terminé, non dit   → « ça s'est passé comme prévu ? » ;
+ *  - déclaré            → on affiche le réel, l'écart éventuel, et on peut revenir.
+ */
+function LivedRow({ m, patch, tz, hour12 }: { m: Moment; patch: (p: Partial<Moment>, label?: string) => void; tz: string; hour12: boolean }) {
+  const ended = m.end <= Date.now();
+  if (m.lived) {
+    const d = Math.round((m.lived.start - m.start) / 60000);
+    return (
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="badge" style={{ color: '#86efac', borderColor: 'rgba(134,239,172,.4)' }}>vécu</span>
+        <span className="tabular-nums text-[1.02rem]">{fmtTime(m.lived.start, tz, hour12)} – {fmtTime(m.lived.end, tz, hour12)}</span>
+        {d !== 0 && <span className="text-[0.92rem]" style={{ color: 'var(--dim)' }}>{d > 0 ? `+${d}` : d} min par rapport au prévu</span>}
+        <button className="text-[0.86rem] underline underline-offset-4 opacity-70 hover:opacity-100" onClick={() => patch({ lived: undefined }, 'Vécu retiré')}>modifier</button>
+      </div>
+    );
+  }
+  if (!ended) return null;
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="badge">terminé · non confirmé</span>
+      <span className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>Ça s’est passé comme prévu ?</span>
+      <button className="chip !py-1 !px-2.5" onClick={() => patch({ lived: { start: m.start, end: m.end, at: Date.now() } }, 'Vécu : comme prévu')}>Oui</button>
+      <button className="chip !py-1 !px-2.5" onClick={() => patch({ lived: { start: m.start + 15 * 60000, end: m.end + 15 * 60000, at: Date.now() } }, 'Vécu : décalé de 15 min')}>Décalé</button>
+    </div>
   );
 }
 
@@ -245,7 +279,7 @@ function Details({ m, patch, isDraft, occ, readOnly, titleErr, setTitleErr }: PP
         <div className="flex gap-1.5 flex-wrap">{[[5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 jour']].map(([x, l]) => <button key={x} className={`chip ${m.reminders.includes(x as number) ? 'chip-on' : ''}`} onClick={() => patch({ reminders: m.reminders.includes(x as number) ? m.reminders.filter((y) => y !== x) : [...m.reminders, x as number] })}>{l}</button>)}</div>
       </div>
       <div>
-        <span className="lbl">Conditions</span>
+        <div><span className="lbl">Conditions</span><p className="text-[0.85rem] -mt-1 mb-1.5" style={{ color: 'var(--dim)' }}>Tant qu’une condition n’est pas remplie, le moment apparaît « à risque » dans Conflits et n’est jamais déplacé automatiquement.</p></div>
         <div className="space-y-1">
           {m.conditions.map((c) => (
             <div key={c.id} className="flex items-center gap-2 text-sm">

@@ -76,6 +76,12 @@ export interface Moment {
   shareCode?: string | null; sharePerm: Perm; shareOwner?: boolean; shareRev?: number;
   music?: { title: string; url?: string }; mode?: TransportMode; riders?: string[]; sound?: SoundCue; lived?: { start: number; end: number; at: number }; universe?: Universe; ring?: RingId; venueId?: string; fromVenue?: string; toVenue?: string; simulated?: boolean; resources?: string[]; attend?: string[]; equipIds?: string[]; guestCount?: number;
   important?: boolean; isDemo?: boolean; remote?: boolean; createdAt: number; updatedAt: number;
+  /**
+   * Marque d'AFFICHAGE seulement (jamais persistée) : un moment sorti du replay
+   * parce que rien ne prouve qu'il a eu lieu. Il reste dans le programme — le
+   * film en a besoin comme décor — mais n'est plus raconté.
+   */
+  replayHidden?: boolean;
 }
 export interface Link { id: string; from: string; to: string; minGap: number; tight: boolean; isDemo?: boolean; sync?: boolean }
 
@@ -114,7 +120,7 @@ export interface Proposal {
 }
 
 export interface Conflict {
-  id: string; type: 'overlap' | 'dependency' | 'delay' | 'unavailable' | 'participant';
+  id: string; type: 'overlap' | 'dependency' | 'delay' | 'unavailable' | 'participant' | 'condition';
   a: string; b?: string; message: string; hard: boolean; at: number; end?: number;
 }
 

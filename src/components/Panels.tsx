@@ -179,24 +179,36 @@ export function JournalSheet() {
 /* ---------------- Conflits ---------------- */
 export function ConflictsSheet() {
   const A = useApp.getState; const data = useApp((s) => s.data), st = useApp((s) => s.settings);
-  const list = useMemo(() => { const w = conflictWindow(st); return findConflicts(data, st, w[0], w[1]); }, [data, st]);
-  const resolve = (i: number) => { const p = resolveConflict(data, st, list[i]); if (!p) { A().toast('Aucune solution automatique : modifiez l’un des moments.', { essential: true }); return; } A().setPanel(null); A().setProposal(p, p.title); };
+  const risk0 = useApp((s) => s.panelRisk);
+  const [only, setOnly] = useState<'all' | 'risk'>(risk0 ? 'risk' : 'all');
+  const all = useMemo(() => { const w = conflictWindow(st); return findConflicts(data, st, w[0], w[1]); }, [data, st]);
+  /* Les conditions non remplies ne sont pas des conflits : ce sont des états du futur.
+     On peut les regarder seules — c'est la lecture « à risque » de la grammaire. */
+  const list = useMemo(() => (only === 'risk' ? all.filter((c) => c.type === 'condition') : all), [all, only]);
+  const resolve = (c: (typeof list)[number]) => { const p = resolveConflict(data, st, c); if (!p) { A().toast('Aucune solution automatique : modifiez l’un des moments.', { essential: true }); return; } A().setPanel(null); A().setProposal(p, p.title); };
   const nHard = list.filter((c) => c.hard).length;
+  const nRisk = all.filter((c) => c.type === 'condition').length;
   return (
-    <Sheet title="Conflits & indisponibilités" kicker={st.universe === 'wedding' ? 'Moteur de causalité · jusqu’au jour J' : 'Moteur de causalité · 14 prochains jours'}>
-      {list.length === 0 ? <div className="card text-center py-14"><div className="serif text-3xl mb-2">Tout est en harmonie.</div><p style={{ color: 'var(--dim)' }}>Aucun chevauchement, délai insuffisant ni indisponibilité détecté.</p></div> : <>
+    <Sheet title={only === 'risk' ? 'À risque' : 'Conflits & risques'} kicker={st.universe === 'wedding' ? 'Moteur de causalité · jusqu’au jour J' : 'Moteur de causalité · 14 prochains jours'}>
+      {nRisk > 0 && <div className="flex gap-1.5 flex-wrap">
+        <button className={`chip ${only === 'all' ? 'chip-on' : ''}`} onClick={() => setOnly('all')}>Tout · {all.length}</button>
+        <button className={`chip ${only === 'risk' ? 'chip-on' : ''}`} onClick={() => setOnly('risk')} style={{ color: only === 'risk' ? undefined : '#ff6b57' }}>À risque · {nRisk}</button>
+      </div>}
+      {list.length === 0 ? <div className="card text-center py-14"><div className="serif text-3xl mb-2">{only === 'risk' ? 'Aucune condition en attente.' : 'Tout est en harmonie.'}</div><p style={{ color: 'var(--dim)' }}>{only === 'risk' ? 'Chaque condition déclarée sur vos moments est remplie.' : 'Aucun chevauchement, délai insuffisant ni indisponibilité détecté.'}</p></div> : <>
         <div className="flex gap-3 flex-wrap"><span className="chip">{nHard} à résoudre</span><span className="chip">{list.length - nHard} à surveiller</span></div>
         <div className="grid gap-3">
           {list.map((c, i) => (
             <div key={c.id} className="card flex flex-col sm:flex-row sm:items-center gap-4">
               <span className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ background: c.hard ? 'color-mix(in srgb, #f472b6 22%, transparent)' : 'color-mix(in srgb, #fbbf24 18%, transparent)' }}><AlertTriangle size={22} style={{ color: c.hard ? '#f9a8d4' : '#fcd34d' }} /></span>
               <div className="min-w-0 flex-1">
-                <div className="text-[0.82rem] font-semibold uppercase tracking-[.1em]" style={{ color: 'var(--dim)' }}>{{ overlap: 'Chevauchement', dependency: 'Dépendance', delay: 'Délai insuffisant', unavailable: 'Hors disponibilités', participant: 'Participant indisponible' }[c.type]} · {fmtShort(c.at, st.tz)} · {fmtTime(c.at, st.tz)}</div>
+                <div className="text-[0.82rem] font-semibold uppercase tracking-[.1em]" style={{ color: 'var(--dim)' }}>{{ overlap: 'Chevauchement', dependency: 'Dépendance', delay: 'Délai insuffisant', unavailable: 'Hors disponibilités', participant: 'Participant indisponible', condition: 'Condition non remplie' }[c.type]} · {fmtShort(c.at, st.tz)} · {fmtTime(c.at, st.tz)}</div>
                 <div className="text-[1.1rem] mt-1 leading-snug">{c.message}</div>
               </div>
               <div className="flex gap-2 shrink-0">
                 <button className="btn-ghost" onClick={() => { A().setPanel(null); A().reveal(c.a.split('@')[0], c.a.includes('@') ? +c.a.split('@')[1] : undefined); }}>Voir</button>
-                {c.type !== 'unavailable' && <button className="btn-solid" onClick={() => resolve(i)}>Proposer une solution</button>}
+                {c.type === 'condition'
+                  ? <button className="btn-solid" onClick={() => { A().setPanel(null); A().reveal(c.a.split('@')[0], c.a.includes('@') ? +c.a.split('@')[1] : undefined); }}>Lever la condition</button>
+                  : c.type !== 'unavailable' && <button className="btn-solid" onClick={() => resolve(c)}>Proposer une solution</button>}
               </div>
             </div>
           ))}

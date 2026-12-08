@@ -87,7 +87,7 @@ export interface AppState {
   sync: 'idle' | 'saving' | 'synced' | 'offline' | 'error'; dirty: boolean; syncedAt: number; seeded: boolean; changeSeq: number;
   focus: number; follow: boolean; zoom: number; zoomTarget: number;
   selected: { id: string; occ: number } | null; selRing: RingId | null; tab: string;
-  panel: Panel; draft: Moment | null; pin: { t: number } | null; horsLoge: boolean; art: boolean; timelineOpen: boolean;
+  panel: Panel; panelRisk: boolean; draft: Moment | null; pin: { t: number } | null; horsLoge: boolean; art: boolean; timelineOpen: boolean;
   preview: Record<string, Moment | null> | null; proposal: Proposal | null; proposalLabel: string;
   toasts: Toast[]; queued: Toast[]; joinOffer: JoinOffer | null; cmd: string; common: string[]; setCommon: (ids: string[]) => void;
   spaceInfo: Record<string, SpaceInfo>; spaceCode: string; setSpaceCode: (c: string) => void;
@@ -111,7 +111,8 @@ export interface AppState {
   undo: () => void; redo: () => void; revertEntry: (id: string) => void;
   setFocus: (t: number) => void; setZoomTarget: (z: number) => void; setZoom: (z: number) => void; goNow: () => void;
   select: (id: string | null, occ?: number) => void; reveal: (id: string, occ?: number) => void;
-  setPanel: (p: Panel) => void; setPin: (t: number | null) => void; setTab: (t: string) => void; setSelRing: (r: RingId | null) => void;
+  /** `o.risk` ouvre la fiche Conflits directement sur les conditions en attente. */
+  setPanel: (p: Panel, o?: { risk?: boolean }) => void; setPin: (t: number | null) => void; setTab: (t: string) => void; setSelRing: (r: RingId | null) => void;
   openDraft: (start: number, end: number, partial?: Partial<Moment>) => void; setDraft: (m: Moment | null) => void;
   createMoment: (m: Partial<Moment> & { start: number; end: number }, label?: string) => string;
   updateMoment: (id: string, patch: Partial<Moment>, label?: string) => void;
@@ -250,7 +251,7 @@ export const useApp = create<AppState>((set, get) => {
     sync: 'idle', dirty: false, syncedAt: 0, seeded: false, changeSeq: 0,
     focus: Date.now(), follow: true, zoom: 3, zoomTarget: 3, selected: null, selRing: null, tab: 'details',
     panel: null, draft: null, pin: null, horsLoge: false, art: false, timelineOpen: false,
-    preview: null, proposal: null, proposalLabel: '', toasts: [], queued: [], joinOffer: null, cmd: '', common: [], setCommon: (ids) => set({ common: ids }), spaceInfo: {}, spaceCode: '', setSpaceCode: (c) => set({ spaceCode: c }),
+    panelRisk: false, preview: null, proposal: null, proposalLabel: '', toasts: [], queued: [], joinOffer: null, cmd: '', common: [], setCommon: (ids) => set({ common: ids }), spaceInfo: {}, spaceCode: '', setSpaceCode: (c) => set({ spaceCode: c }),
     world: false, setWorld: (b) => set({ world: b }), worldOpen: false, worldJump: null,
     openWorld(j) { set({ worldOpen: true, worldJump: j ?? null, film: false, horsLoge: false, panel: null, selected: null, draft: null, pin: null }); },
     closeWorld() { set({ worldOpen: false, worldJump: null }); },
@@ -461,7 +462,7 @@ export const useApp = create<AppState>((set, get) => {
       const m = get().data.moments[id]; if (!m) return;
       set({ focus: occ ?? m.start, follow: false, zoomTarget: 3, selected: { id, occ: occ ?? 0 }, panel: null, draft: null, pin: null, tab: 'details' });
     },
-    setPanel: (p) => set({ panel: p }),
+    setPanel: (p, o) => set({ panel: p, panelRisk: !!o?.risk }),
     setPin: (t) => set({ pin: t == null ? null : { t } }),
     setTab: (t) => set({ tab: t }),
     setSelRing: (r) => set({ selRing: r }),

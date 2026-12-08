@@ -81,7 +81,39 @@ export function findConflicts(data: Data, s: Settings, from: number, to: number)
       if (ov) out.push({ id: `p:${i.key}:${pt.personId}`, type: 'participant', a: i.key, hard: false, at: i.start, end: Math.min(i.end, i.start + 36e5), message: `${data.people[pt.personId]?.name ?? 'Un participant'} est indisponible pendant ${dur(Math.min(ov.end, i.end) - Math.max(ov.start, i.start))} de \u00ab ${i.m.title} \u00bb.` });
     }
   }
+  /* Les conditions déclarées sur un moment ne sont pas décoratives : tant qu'une
+     condition n'est pas remplie, le moment porte un risque explicite. Volontairement
+     `hard: false` — une condition est un état du futur, pas une erreur : elle informe
+     et empêche le déplacement automatique, elle n'interdit pas d'agir. */
+  for (const i of inst) {
+    const pending = i.m.conditions.filter((c) => !c.met);
+    if (!pending.length) continue;
+    out.push({
+      id: `k:${i.key}`, type: 'condition', a: i.key, hard: false, at: i.start, end: i.end,
+      message: `${pending.length > 1 ? 'Conditions non remplies' : 'Condition non remplie'} pour « ${i.m.title} » : ${pending.map((c) => c.text).join(' · ')}.`,
+    });
+  }
   return out.sort((x, y) => x.at - y.at);
+}
+
+/**
+ * Une condition non remplie protège un moment comme un engagement : elle exprime
+ * une dépendance réelle (« le contrat doit être signé avant »). Le moteur propose
+ * alors à l'utilisateur de la lever, plutôt que de déplacer un moment qui n'est
+ * pas encore prêt.
+ */
+export const isConditionned = (m: Moment) => m.conditions.some((c) => !c.met);
+
+/**
+ * Le nombre de conditions non remplies sur la fenêtre que le moteur analyse.
+ * Une seule source de vérité : la pastille de la pilule et le contenu de la fiche
+ * « À risque » lisent la même fenêtre, sinon elles se contredisent.
+ */
+export function pendingConditions(data: Data, s: Settings): { count: number; ids: string[] } {
+  const w = conflictWindow(s);
+  const inst = instancesIn(own(data, s.universe || 'life'), w[0], w[1], s.tz);
+  const ids = [...new Set(inst.filter((i) => !i.m.isDemo && isConditionned(i.m)).map((i) => i.id))];
+  return { count: inst.reduce((n, i) => (i.m.isDemo ? n : n + i.m.conditions.filter((c) => !c.met).length), 0), ids };
 }
 
 /** Free windows (me + optional persons) inside availability hours. */
@@ -140,12 +172,19 @@ export function planMove(data: Data, s: Settings, id: string, occ: number | unde
   const changes = new Map<string, Change>();
   const notes: string[] = [];
   const lk0 = isLocked(base, data.people);
+  const conditionned0 = isConditionned(base);
   const confirmPeople: string[] = [];
   const now = Date.now();
   let primary: Moment;
   const stamp = (m: Moment, extra: Partial<Moment> = {}): Moment => ({ ...m, updatedAt: now, ...extra });
   if (base.owner === 'me' && lk0.locked) {
     confirmPeople.push(...lk0.who);
+  }
+  /* Un moment conditionné n'est pas déplacé en silence : la note dit pourquoi, et
+     la décision reste humaine. On ne bloque pas — on empêche l'automatisme. */
+  if (conditionned0) {
+    const pending = base.conditions.filter((c) => !c.met).map((c) => c.text);
+    notes.push(`Ce moment porte ${pending.length > 1 ? 'des conditions non remplies' : 'une condition non remplie'} (${pending.join(' · ')}) : vérifiez qu’elle est toujours valable à la nouvelle heure.`);
   }
   const reopen = (m: Moment): Partial<Moment> => lk0.locked && base.owner === 'me' ? {
     status: 'tentative', participants: m.participants.map((p) => (p.rsvp === 'accepted' ? { ...p, rsvp: 'pending' as const } : p)),

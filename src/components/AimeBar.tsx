@@ -31,7 +31,11 @@ export default function AimeBar() {
      dans certains états, et la carte doit pouvoir apparaître après un rendu. */
   const sheetPlus = useApp((s) => s.sheetPlus);
   const wedU = useApp((s) => s.settings.universe === 'wedding');
-  const entries = useMemo(() => aimeEntries(), []);
+  /* Les entrées portent des comptes : ils doivent suivre les données, pas le montage.
+     On les recalcule quand le programme change — jamais quand la feuille s'ouvre,
+     pour que la pastille reste juste même fermée. */
+  const moments = useApp((s) => s.data.moments);
+  const entries = useMemo(() => aimeEntries(), [moments]); // eslint-disable-line react-hooks/exhaustive-deps
   const u: Universe = { wedding: wedU, hasWedding: useApp((s) => !!s.settings.wedding) };
   const [open, setOpen] = useState<Side | null>(null);
   /* Une vue ouverte depuis ailleurs (raccourci, commande, lien) allume l'entrée
@@ -69,7 +73,8 @@ export default function AimeBar() {
     };
   }, [open]);
 
-  const over = film || worldOpen || horsLoge || soundLive || trailerOpen || dreamCreate || !!foreverSim || A().art || !!panel;
+  const replayOpen = useApp((s) => s.replayOpen);
+  const over = film || replayOpen || worldOpen || horsLoge || soundLive || trailerOpen || dreamCreate || !!foreverSim || A().art || !!panel;
   if (over) return null;
 
   const busy = !!selected || !!draft;
@@ -129,13 +134,13 @@ function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeE
   const list = entries.filter((e) => e.keep(u));
   const groups: { label: string; items: AimeEntry[] }[] = side === 'ai'
     ? [
-      { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'carte', 'conflits'].includes(e.id)) },
+      { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'carte', 'conflits', 'risques'].includes(e.id)) },
       { label: 'Les autres', items: list.filter((e) => ['personnes', 'lieux'].includes(e.id)) },
       { label: 'Leur temps', items: list.filter((e) => ['film', 'trailer', 'live', 'jourj'].includes(e.id)) },
     ]
     : [
       { label: 'Ce que je vis', items: list.filter((e) => ['anneaux', 'soundtrack', 'budget', 'scenarios', 'salon'].includes(e.id)) },
-      { label: 'Ce dont je me souviens', items: list.filter((e) => ['memoire', 'forever', 'journal'].includes(e.id)) },
+      { label: 'Ce dont je me souviens', items: list.filter((e) => ['memoire', 'forever', 'replay', 'journal'].includes(e.id)) },
       { label: 'Ce que je partage', items: list.filter((e) => ['espaces'].includes(e.id)) },
       { label: 'Ce qui me définit', items: list.filter((e) => ['origines', 'reglages'].includes(e.id)) },
     ];
@@ -161,6 +166,7 @@ function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeE
                   <span className="aime-row-l">{e.label}</span>
                   {e.hint && <span className="aime-row-h">{e.hint}</span>}
                 </span>
+                {(() => { const n = e.count?.(); return n ? <span className="aime-row-n">{n}</span> : null; })()}
                 <ArrowRight size={13} className="aime-row-arrow" />
               </button>
             ))}
