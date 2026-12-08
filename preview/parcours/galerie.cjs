@@ -88,7 +88,7 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
 
   /* ---------- la galerie s'ouvre ---------- */
   check('la galerie s’ouvre', /Atelier de finalisation/.test(txt()));
-  check('elle annonce son périmètre : 79 écrans décrits', /Écrans décrits/.test(txt()) || qa('.kicker').some((e) => /galerie privée/i.test(e.textContent || '')));
+  check('elle annonce son périmètre : 80 écrans décrits', /Écrans décrits/.test(txt()) || qa('.kicker').some((e) => /galerie privée/i.test(e.textContent || '')));
 
   /* ---------- elle décrit tout ce qui existe ---------- */
   const familles = ['Le cadran', 'Les panneaux', 'Les surfaces plein écran', 'Les fenêtres et formulaires', 'Le mini-site événementiel', 'AI · + · ME', 'Les dix dimensions', 'Menus et sous-menus', 'États vides et états remplis', 'Fonctionnalités conditionnelles', 'Les différents univers', 'Thèmes et représentations', 'Écrans orphelins ou inaccessibles', 'Entrées hors application'];
@@ -137,7 +137,7 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
   /* Les trois onglets répondent réellement. */
   const onglet = (nom) => qa('button').find((b) => (b.textContent || '').trim().startsWith(nom));
   let navigation = true;
-  for (const [nom, marqueur] of [['Examen', /Choisir un écran|Emplacement/], ['Diagnostic', /19 panneaux|Diagnostic/], ['Inventaire', /Anneaux/]]) {
+  for (const [nom, marqueur] of [['Examen', /Choisir un écran|Emplacement/], ['Diagnostic', /20 panneaux|Diagnostic/], ['Inventaire', /Anneaux/]]) {
     const b = onglet(nom);
     if (!b) { navigation = false; break; }
     click(b); await wait(500);
