@@ -49,6 +49,7 @@ export default function Constellation({ onBack }: { onBack: () => void }) {
     <div className="fixed inset-0 z-[70] overflow-hidden" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-3 px-4 sm:px-8 py-4">
         <button className="btn-round" onClick={onBack} aria-label="Retour"><ArrowLeft size={19} /></button>
+        <button className="chip font-semibold tracking-widest" onClick={() => A().setLanding(true)} aria-label="AIME · retour à l’accueil">AIME®</button>
         <div className="min-w-0">
           <div className="kicker">Mémoire vivante</div>
           <h1 className="serif text-[1.5rem] leading-tight">Constellation de vie</h1>
