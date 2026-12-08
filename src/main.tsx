@@ -24,7 +24,11 @@ const pcode = new URLSearchParams(location.search).get('p')
 const viewer = pcode && /^[A-Za-z0-9]{6,24}$/.test(pcode) ? pcode : null
 const scode = new URLSearchParams(location.search).get('site')
 const siteCode = scode && /^[A-Za-z0-9]{6,24}$/.test(scode) ? scode : null
-if (!viewer && !siteCode && !galerie) void handleGoogleRedirect()
+if (!viewer && !siteCode && !galerie) {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('atelier') && !q.has('s') && !q.has('m')) useApp.setState({ landing: true });
+  void handleGoogleRedirect();
+}
 
 /* La racine elle-même, pour que les vérifications puissent démonter la galerie
    proprement : retirer les nœuds du DOM ne déclenche aucun nettoyage React, et

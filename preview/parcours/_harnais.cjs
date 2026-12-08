@@ -11,7 +11,7 @@ function loadJSDOM() {
 const JSDOM = process.env.AIME_JSDOM ? require(process.env.AIME_JSDOM).JSDOM : loadJSDOM();
 const BUNDLE = process.env.AIME_BUNDLE || '/tmp/hldev/hl.js';
 function boot(opts = {}) {
-  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost:5173/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: opts.home ? 'http://localhost:5173/' : 'http://localhost:5173/?atelier', runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window; const errs = [];
   w.process = { env: { NODE_ENV: 'development' } };
   w.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });

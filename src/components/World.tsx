@@ -175,6 +175,7 @@ export default function WorldScreen() {
       <div className="absolute z-20 left-3 sm:left-5 top-3 sm:top-4 flex flex-col gap-2 items-start" style={{ maxWidth: side ? 'calc(100% - 760px)' : mobile ? 'calc(100% - 70px)' : 'calc(100% - 280px)' }}>
         <div className="flex items-center gap-2 flex-wrap">
           <button className="btn-round shrink-0" onClick={close} aria-label="Quitter THE WORLD"><X size={19} /></button>
+          <button className="chip font-semibold tracking-widest" onClick={() => A().setLanding(true)} aria-label="AIME · retour à l’accueil">AIME®</button>
           <span className="glass rounded-full pl-3 pr-4 py-2 inline-flex items-center gap-2 text-[0.92rem] font-semibold tracking-[.12em]"><Globe2 size={17} style={{ color: '#a9b8ff' }} />THE WORLD</span>
           {sim ? <span className="glass rounded-full pl-3 pr-3.5 py-2 text-[0.84rem] font-semibold inline-flex items-center gap-2 tabular-nums"><span className="w-2 h-2 rounded-full pulse-now" style={{ background: '#fbbf24' }} /><span className="tracking-[.08em]">SIMULATION</span><span className="font-normal">{T(t)}</span><span className="hidden sm:inline font-normal opacity-60">· heure réelle {T(real)}</span></span>
             : <span className="glass rounded-full pl-3 pr-3.5 py-2 text-[0.84rem] font-semibold inline-flex items-center gap-2 tabular-nums"><span className="w-2 h-2 rounded-full" style={{ background: '#4ade80' }} /><span className="tracking-[.08em]">HEURE RÉELLE</span><span className="font-normal">{T(t)}</span></span>}

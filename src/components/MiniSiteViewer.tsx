@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { PosterSVG, toPosterData } from './Poster';
 import { DrawPad, VoiceRecorder } from './Capture';
 import { countdown, type SiteSnap } from '../lib/dream';
@@ -14,14 +14,22 @@ const H = ({ k, children }: { k: string; children: React.ReactNode }) => <div cl
 const btn = (dark?: boolean, solid?: boolean): React.CSSProperties => ({ borderRadius: 999, padding: '.8rem 1.4rem', fontSize: '1.02rem', fontWeight: 600, border: solid ? 'none' : `1.5px solid ${dark ? 'rgba(255,255,255,.4)' : 'rgba(23,21,31,.3)'}`, background: solid ? (dark ? '#fff' : '#17151f') : 'transparent', color: solid ? (dark ? '#14101f' : '#fff') : 'inherit', cursor: 'pointer' });
 
 export function SiteView({ snap, rsvp, shared }: { snap: SiteSnap; rsvp?: { code: string; pin?: string }; shared?: Shared[] }) {
-  const { w, h } = useVh(); const [now, setNow] = useState(Date.now()); useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const posterId = useId().replace(/[^a-zA-Z0-9_-]/g, ''); const [now, setNow] = useState(Date.now()); useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const s = snap.sections; const cd = snap.date ? countdown(snap.date, now, snap.tz) : null; const names = snap.names; const T = (x: number) => fmtTime(x, snap.tz);
   const pd = useMemo(() => toPosterData({ ...snap.poster, dateText: snap.poster.dateText || snap.dateText, placeText: snap.poster.placeText || snap.place || undefined }, names, snap.portraits), [snap, names]);
   return (
     <div style={{ fontFamily: "'Avenir Next','Helvetica Neue',Arial,sans-serif", background: '#fbf9f6' }}>
-      {s.poster && <div style={{ height: Math.max(520, h), position: 'relative', background: '#201018' }}><PosterSVG d={{ ...pd, brand: false }} W={Math.round(w)} H={Math.round(Math.max(520, h))} id="site" className="absolute inset-0 w-full h-full" />{snap.demo && <span style={{ position: 'absolute', left: 14, top: 14, background: 'rgba(255,255,255,.25)', color: '#fff', borderRadius: 999, padding: '.3rem .8rem', fontSize: '.78rem', letterSpacing: '.12em', textTransform: 'uppercase' }}>Démonstration</span>}</div>}
-      {snap.welcome && <Sec><p style={{ fontFamily: SERIF, fontSize: 'clamp(1.6rem, 4.6vw, 2.6rem)', lineHeight: 1.3, fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>{snap.welcome}</p></Sec>}
-      {s.couple && (snap.couple || snap.portraits.length > 0) && <Sec dark><H k="Le couple">{names[0]} & {names[1]}</H><div className="flex flex-wrap items-center gap-8">{snap.portraits.length > 0 && <div className="flex -space-x-5">{snap.portraits.map((p, i) => <img key={i} src={p} alt={names[i]} style={{ width: 150, height: 150, borderRadius: '50%', objectFit: 'cover', boxShadow: '0 0 0 3px #14101f, 0 0 0 5px #fff' }} />)}</div>}{snap.couple && <p style={{ fontSize: '1.2rem', lineHeight: 1.6, maxWidth: 560, whiteSpace: 'pre-wrap', opacity: 0.92, flex: 1, minWidth: 240 }}>{snap.couple}</p>}</div></Sec>}
+      <section id="mini-site-introduction" className="relative min-h-[65vh] flex flex-col items-center justify-center text-center px-6 py-16 gap-5" style={{ background: '#fbf9f6', color: '#17151f' }}>
+        {snap.demo && <span className="rounded-full border border-current px-3 py-1 text-xs">Démonstration</span>}
+        <span className="uppercase tracking-[.3em] text-xs">Notre mariage</span>
+        {s.couple && snap.portraits.length > 0 && <div className="flex items-center justify-center gap-3 flex-wrap">{snap.portraits.map((p, i) => <img key={i} src={p} alt="Portrait du couple" className="rounded-full object-cover" style={{ width: 'clamp(90px,18vw,180px)', aspectRatio: '1' }} />)}</div>}
+        <h1 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(3rem,10vw,8rem)', lineHeight: 1.02, overflowWrap: 'anywhere' }}>{names[0]} <span style={{ fontStyle: 'italic' }}>&amp;</span> {names[1]}</h1>
+        {s.poster && <p className="text-lg">{[snap.dateText, snap.place].filter(Boolean).join(' · ')}</p>}
+        {snap.welcome && <p className="max-w-xl whitespace-pre-wrap text-lg">{snap.welcome}</p>}
+        {s.couple && snap.couple && <p className="max-w-xl whitespace-pre-wrap text-base">{snap.couple}</p>}
+        {s.poster && <a href="#faire-part" style={{ ...btn(false, false), display: 'inline-block' }}>Découvrir notre faire-part</a>}
+      </section>
+      {s.poster && <Sec id="faire-part" dark><H k="Notre faire-part">Vous êtes invités.</H><div className="mx-auto overflow-hidden rounded-xl" style={{ maxWidth: 480, boxShadow: '0 20px 70px rgba(0,0,0,.32)' }}><PosterSVG d={{ ...pd, brand: false }} W={480} H={640} id={`site-${posterId}`} label="Faire-part du mariage" className="w-full h-auto" /></div></Sec>}
       {cd && s.countdown && <Sec><H k="Le compte à rebours">{cd.past ? 'C’était le grand jour.' : cd.totalDays === 0 ? 'C’est aujourd’hui.' : `Plus que ${cd.totalDays} jour${cd.totalDays > 1 ? 's' : ''}.`}</H>
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-4 max-w-2xl">{([['Années', cd.years], ['Mois', cd.months], ['Jours', cd.days], ['Heures', cd.hours], ['Minutes', cd.minutes], ['Secondes', cd.seconds]] as const).map(([l, v]) => <div key={l}><div style={{ fontFamily: SERIF, fontSize: 'clamp(2.2rem, 7vw, 3.4rem)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{pad2(v)}</div><div style={{ fontSize: '.74rem', letterSpacing: '.2em', textTransform: 'uppercase', opacity: 0.6, marginTop: 6 }}>{l}</div></div>)}</div>
         {snap.milestones.length > 0 && <div className="mt-12 space-y-8">{snap.milestones.map((m) => <div key={m.days} className="grid sm:grid-cols-[8rem_1fr] gap-3"><div style={{ fontFamily: SERIF, fontSize: '2.2rem', lineHeight: 1 }}>{m.label}</div><div className="space-y-3">{m.photo && <img src={m.photo} alt="" loading="lazy" style={{ width: '100%', borderRadius: 18, aspectRatio: '16/9', objectFit: 'cover' }} />}{m.message && <p style={{ fontFamily: SERIF, fontSize: '1.5rem', lineHeight: 1.35 }}>{m.message}</p>}</div></div>)}</div>}</Sec>}

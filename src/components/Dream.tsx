@@ -272,10 +272,11 @@ function CountdownTab() {
 import { parts as parts0 } from '../lib/tz';
 
 /* ================================================================ PAGE */
-export default function DreamPage() {
+export default function DreamPage({ compact = false }: { compact?: boolean }) {
   const A = useApp.getState; const storedTab = useApp((s) => s.dreamTab); const tab = storedTab === 'poster' ? 'lobby' : storedTab; const { W } = useDream(); const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.scrollTo({ top: 0 }); }, [tab]);
   const setTab = (t: 'lobby' | 'poster' | 'countdown' | 'minisite') => A().setDreamTab(t);
+  if (compact) return <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="page fixed inset-0 z-40 overflow-y-auto pt-16 sm:pt-20" style={{ ...LIGHT, background: '#fbf9f6' }} role="dialog" aria-label="Modifier le mini-site">{W ? <DreamSite /> : <div className="p-8 text-center"><button className="btn-solid" onClick={() => A().setDreamCreate(true)}>Créer notre mariage</button></div>}</motion.div>;
   return (
     <motion.div ref={ref} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="page fixed inset-0 z-40 overflow-y-auto" style={{ ...DARKV, background: '#000000' }} role="dialog" aria-label="Votre salon LE MONDE AIME">
       {!W ? (

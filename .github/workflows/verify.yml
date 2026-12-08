@@ -37,12 +37,12 @@ jobs:
           if grep -riE 'designarena|rrweb' dist/index.html dist/assets --include='*.js' --include='*.html'; then exit 1; fi
       - name: Install isolated verification dependency
         run: npm install --prefix "$RUNNER_TEMP/aime-verification" --no-audit --no-fund --save-exact jsdom@26.1.0
-      - name: Run existing 56 checks
+      - name: Run 58 checks (including accueil and Jour J)
         shell: bash
         run: |
           export AIME_JSDOM="$RUNNER_TEMP/aime-verification/node_modules/jsdom"
           npm run verify | tee "$RUNNER_TEMP/aime-verify.log"
-          awk '/[0-9]+\/[0-9]+ vérifications passent/ {split($1,a,"/"); passed+=a[1]; total+=a[2]; suites++} END {print passed "/" total; if (passed!=56 || total!=56 || suites!=4) exit 1}' "$RUNNER_TEMP/aime-verify.log"
+          awk '/[0-9]+\/[0-9]+ vérifications passent/ {split($1,a,"/"); passed+=a[1]; total+=a[2]; suites++} END {print passed "/" total; if (passed!=58 || total!=58 || suites!=4) exit 1}' "$RUNNER_TEMP/aime-verify.log"
           test "$(grep -c '^erreurs console : aucune$' "$RUNNER_TEMP/aime-verify.log")" -eq 4
       - name: Type-check preproduction Worker
         run: npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --lib ES2022,DOM worker/index.ts

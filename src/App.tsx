@@ -33,6 +33,7 @@ import Constellation from './components/Constellation';
 import SoundLive from './components/SoundLive';
 import DreamPage from './components/Dream';
 import DreamCreate from './components/DreamCreate';
+import WeddingHome from './components/WeddingHome';
 import Trailer from './components/Trailer';
 import { pageStyle } from './components/Page';
 import { cadranGeom } from './lib/dial-ui';
@@ -55,6 +56,8 @@ export default function App() {
   const horsLoge = useApp((s) => s.horsLoge), art = useApp((s) => s.art), film = useApp((s) => s.film), replayOpen = useApp((s) => s.replayOpen), constellationOpen = useApp((s) => s.constellationOpen), worldOpen = useApp((s) => s.worldOpen), worldCenter = useApp((s) => s.world), soundLive = useApp((s) => s.soundLive), dreamCreate = useApp((s) => s.dreamCreate), trailerOpen = useApp((s) => s.trailerOpen);
   const toasts = useApp((s) => s.toasts), joinOffer = useApp((s) => s.joinOffer), follow = useApp((s) => s.follow);
   const history = useApp((s) => s.history), cursor = useApp((s) => s.cursor);
+  const landing = useApp(s => s.landing);
+  const homeVisible = landing && !panel && !draft && !selected && !proposal && !art && !film && !horsLoge && !worldOpen && !soundLive && !replayOpen && !constellationOpen && !trailerOpen;
   const desktop = useDesktop();
   const areaRef = useRef<HTMLDivElement>(null);
   const { w, h } = useSize(areaRef);
@@ -129,6 +132,7 @@ export default function App() {
       if (e.key === 'Escape' && s.sheetPlus) { e.preventDefault(); s.setSheetPlus(false); return; }
       if (e.key === 'Escape' && (e.defaultPrevented || s.trailerOpen || s.dreamCreate)) return;
       if (e.key === 'Escape') { if (s.art) { s.setArt(false); if (document.fullscreenElement) void document.exitFullscreen(); } else if (s.proposal) s.setProposal(null); else if (s.panel) s.setPanel(null); else if (s.draft) s.setDraft(null); else if (s.selected) s.select(null); else if (s.pin) s.setPin(null); return; }
+      if (s.landing && !s.panel) return;
       if (typing || e.metaKey || e.ctrlKey || e.altKey || s.horsLoge || s.film || s.worldOpen || s.soundLive || s.dreamCreate || s.trailerOpen) return;
       if (e.key === '/') { e.preventDefault(); s.setPanel('search'); }
       else if (e.key === 'n') { e.preventDefault(); const n = Math.ceil(Date.now() / 3600000) * 3600000; s.openDraft(n, n + 3600000); }
@@ -178,12 +182,12 @@ export default function App() {
     <div key={lang} className={`fixed inset-0 overflow-hidden ${th.mono ? 'is-mono' : ''} ${!th.mono && !panel ? 'on-portrait' : ''}`} style={{ background: 'var(--bg)' }}>
       {th.mono ? <><Clouds />{th.stars && <Stars />}</> : <div className="portrait-bg" aria-hidden />}
 
-      {!art && !film && <TopBar />}
-      {!art && !horsLoge && !film && <ModeBar />}
-      {!art && !film && <AimeBar />}
+      {!homeVisible && !art && !film && <TopBar />}
+      {!homeVisible && !art && !horsLoge && !film && <ModeBar />}
+      {!homeVisible && !art && !film && <AimeBar />}
 
       {/* dial area */}
-      <div ref={areaRef} className="absolute" style={{ zIndex: 0, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : desktop ? '34%' : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
+      <div ref={areaRef} inert={homeVisible} aria-hidden={homeVisible || undefined} className="absolute" style={{ zIndex: 0, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
         <div className="w-full h-full flex items-center justify-center">{w > 0 && <Dial size={size} />}</div>
       </div>
 
@@ -200,15 +204,9 @@ export default function App() {
           la navigation contextuelle dans la barre de bord.
           Ne reste ici que le strict nécessaire : avancer, reculer, revenir au
           présent, et sur mobile la glissière de date. */}
-      {!art && (
-        <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-2 pb-[4.6rem] sm:pb-[5rem] pt-1" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
+      {(
+        <footer ref={footRef} inert={homeVisible || art} aria-hidden={homeVisible || art || undefined} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-2 pb-[4.6rem] sm:pb-[5rem] pt-1" style={{ display: homeVisible || art ? 'none' : undefined, right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
           <Voyage compact={!desktop} />
-          <div className="sm:hidden w-[min(92%,760px)] flex items-center gap-3 px-1">
-            <label className="block flex-1 min-w-0">
-              <span className="flex justify-between text-[10px] uppercase tracking-[.2em] -mb-1 gap-2" style={{ color: 'var(--dim)' }}><span className="whitespace-nowrap">{t('Date')}</span><span className="truncate capitalize whitespace-nowrap" style={{ color: 'var(--fg)' }}>{dateLbl}</span></span>
-              <input type="range" className="hl-range" min={-30} max={30} step={1} disabled={scale >= 9} value={dateOff} onChange={(e) => setDate(+e.target.value)} aria-label={t('Se déplacer dans le temps')} aria-valuetext={dateLbl} />
-            </label>
-          </div>
         </footer>
       )}
 
@@ -223,7 +221,7 @@ export default function App() {
         {panel === 'account' && <AccountSheet key="account" />}
         {panel === 'sky' && <Sky key="sky" />}
         {panel === 'soundtrack' && <SoundtrackPage key="soundtrack" />}
-        {panel === 'dream' && <DreamPage key="dream" />}
+        {panel === 'dream' && <DreamPage key="dream" compact />}
         {panel === 'spaces' && <SpacesSheet key="spaces" />}
         {panel === 'people' && <PeopleSheet key="people" />}
         {panel === 'person' && <ProfileSheet key="person" />}
@@ -265,6 +263,7 @@ export default function App() {
       <AnimatePresence>{dreamCreate && <DreamCreate key="dreamcreate" />}</AnimatePresence>
       <AnimatePresence>{horsLoge && st.universe === 'wedding' && st.wedding && <LiveDay key="live" />}</AnimatePresence>
       {constellationOpen && <Constellation key="constellation" onBack={() => A().setConstellation(false)} />}
+      {homeVisible && <WeddingHome />}
       {scale < 0 && null}
     </div>
   );

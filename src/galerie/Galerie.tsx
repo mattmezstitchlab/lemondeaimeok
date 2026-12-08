@@ -298,7 +298,7 @@ function isMontable(scene: SceneId): boolean {
   return !NON_MONTABLES.has(scene);
 }
 
-const NON_MONTABLES = new Set<SceneId>(['s-menu', 's-timeline', 's-landing', 's-vite-deploy', 's-api-vercel']);
+const NON_MONTABLES = new Set<SceneId>(['s-menu', 's-timeline', 's-vite-deploy', 's-api-vercel']);
 
 /** Le cadre d'aperçu : toujours le vrai composant, jamais une copie. */
 function ApercuVrai({ scene, montable, statut, nom }: { scene: SceneId; montable: boolean; statut: Statut; nom: string }) {
@@ -600,7 +600,7 @@ function Diagnostic({ inv, verdicts, noter, ouvrir, examiner, surcouche, setSurc
             <li><b style={{ color: 'var(--fg)' }}>19 panneaux déclarés, pas 21.</b> 17 sont montés ; <code>menu</code> et <code>timeline</code> ne le sont pas.</li>
             <li><b style={{ color: 'var(--fg)' }}>{AIME_ENTREES.length} entrées AIME.</b> Les quatre gestes de création restent distincts. Les outils regroupés restent accessibles depuis leur espace.</li>
             <li><b style={{ color: 'var(--fg)' }}>« Neuf onglets FOREVER » est faux.</b> `ForeverTab` déclare huit valeurs ; l’écran en rend <b>quatre</b> : Mémoires, Capsules, Livre de vie, Conserver.</li>
-            <li><b style={{ color: 'var(--fg)' }}>Le 9<sup>e</sup> panneau « testé » ne teste pas THE WORLD.</b> `preparer.cjs` ouvre <code>worldOpen</code>, ce qui rend le mini-site DREAM (le salon), pas la carte plein écran.</li>
+            <li><b style={{ color: 'var(--fg)' }}>Le parcours préparer teste maintenant THE WORLD.</b> La carte et la gestion des lieux sont vérifiées par leur navigation réelle. Le mini-site DREAM est remplacé par l’éditeur direct.</li>
             <li><b style={{ color: 'var(--fg)' }}>« <code>Portal</code> est utilisé par ForeverCommon » est faux.</b> Il y est défini mais jamais monté : aucun écran ne s’en sert.</li>
             <li><b style={{ color: 'var(--fg)' }}>Neuf fichiers <code>api/*.js</code> sont inactifs</b>, et ils contiennent pourtant la logique d’autorisation à porter : ils sont la référence, pas le rebut.</li>
           </ul>

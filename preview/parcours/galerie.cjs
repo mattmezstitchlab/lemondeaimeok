@@ -472,7 +472,7 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
   check('le diagnostic montre les trois états décisifs', /État dégradé/.test(txt()) && /Univers vierge/.test(txt()));
   check('il corrige le compte des panneaux', /19 panneaux/.test(txt()));
   check('il sépare échelles et anneaux', /échelles/.test(txt()) && /anneaux/.test(txt()));
-  check('il dit que le 9e panneau testé n’est pas THE WORLD', /mini-site DREAM/.test(txt()));
+  check('il décrit le test réel de THE WORLD', /Le parcours préparer teste maintenant THE WORLD/.test(txt()));
 
   /* ================= ISOLATION ================= */
   /* Une écriture vient d'être programmée par la galerie (le monde de

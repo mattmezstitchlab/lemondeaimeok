@@ -52,11 +52,12 @@ export default function Sky() {
   const sj = useRef(useApp.getState().skyJump).current;
   const [locOv, setLocOv] = useState<{ name: string; lat: number; lng: number } | null>(sj ? { name: sj.name, lat: sj.lat, lng: sj.lng } : null);
   useEffect(() => { if (sj) useApp.setState({ skyJump: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const loc = locOv ?? st.location ?? defaultLoc(tz);
+  const weddingVenue = W?.venues.find(v => v.cat === 'estate') || W?.venues[0];
+  const loc = locOv ?? (weddingVenue ? { name: weddingVenue.name, lat: weddingVenue.lat, lng: weddingVenue.lng } : st.location ?? defaultLoc(tz));
   const realNow = useNow(1000);
   const todayStart = dayStart(realNow, tz);
-  const [dayTs, setDayTs] = useState(() => (sj ? dayStart(sj.ts, tz) : W ? dayStart(W.date, tz) : todayStart));
-  const [live, setLive] = useState(!W && !sj);
+  const [dayTs, setDayTs] = useState(() => (sj ? dayStart(sj.ts, tz) : W && W.dream?.dateKnown !== false ? dayStart(W.date, tz) : todayStart));
+  const [live, setLive] = useState((!W || W.dream?.dateKnown === false) && !sj);
   const [frac, setFrac] = useState(() => (sj ? (sj.ts - dayStart(sj.ts, tz)) / dayLength(dayStart(sj.ts, tz), tz) : 0.5));
   const [play, setPlay] = useState(0);
   const [wxMode, setWxMode] = useState<'auto' | 'manual'>('auto');
@@ -144,7 +145,7 @@ export default function Sky() {
   const search = async () => { if (q.trim().length < 2) return; setBusy(true); try { setRes(await geocode(q.trim(), lang)); } catch { A().toast(t('Recherche indisponible pour le moment.'), { essential: true }); } finally { setBusy(false); } };
   const pick = (p: Place) => { setLocOv(null); A().setSettings({ location: { name: p.name, lat: +p.lat.toFixed(3), lng: +p.lng.toFixed(3) } }); setRes(null); setQ(''); if (p.tz !== tz) A().toast(t('Fuseau de ce lieu : {tz}', { tz: p.tz }), { action: { label: t('L’adopter'), run: () => A().setSettings({ tz: p.tz }) } }); };
   const geo = () => { setLocOv(null); if (!navigator.geolocation) { A().toast(t('Géolocalisation non disponible sur cet appareil.'), { essential: true }); return; } navigator.geolocation.getCurrentPosition((p) => A().setSettings({ location: { name: t('Ma position'), lat: +p.coords.latitude.toFixed(2), lng: +p.coords.longitude.toFixed(2) } }), () => A().toast(t('Position refusée ou indisponible.'), { essential: true }), { timeout: 8000 }); };
-  const venue = W?.venues.find((v) => v.id === 'v_jardin');
+  const venue = weddingVenue;
 
   const loadLy = async () => { setLyBusy(true); try { setLy(await lastYear(loc.lat, loc.lng, dateStr, tz, todayStr)); } catch { A().toast(t('Archives indisponibles pour le moment.'), { essential: true }); } finally { setLyBusy(false); } };
   const lyStats = useMemo(() => { if (!ly || !ly.hours.length) return null; const tt = ly.hours.map((h) => h.temp); const noon = ly.hours.find((h) => parts(h.t, tz).h === 14) || ly.hours[Math.floor(ly.hours.length / 2)]; const rain = ly.hours.some((h) => h.pop > 50); return { min: Math.round(Math.min(...tt)), max: Math.round(Math.max(...tt)), code: noon.code, cloud: noon.cloud, rain }; }, [ly, tz]);
@@ -160,8 +161,8 @@ export default function Sky() {
 
         {/* en-tête */}
         <div className="mb-6" style={{ ...GL, minHeight: '30vh' }}>
-          <div className="kicker" style={{ color: '#fff', opacity: 0.85 }}>{t('Ciel & temps')} · {loc.name}</div>
-          <h1 className="serif leading-[1.02] mt-1" style={{ fontSize: 'clamp(2.6rem, 8.5vw, 6.2rem)', fontWeight: 700, letterSpacing: '-.04em' }}>{phaseName(phase)}</h1>
+          <div className="kicker" style={{ color: '#fff', opacity: 0.85 }}>{W ? 'Programme & ciel' : t('Ciel & temps')} · {loc.name}</div>
+          <h1 className="serif leading-[1.02] mt-1" style={{ fontSize: 'clamp(2.6rem, 8.5vw, 6.2rem)', fontWeight: 700, letterSpacing: '-.04em' }}>{W ? 'Votre journée' : phaseName(phase)}</h1>
           <div className="flex items-baseline gap-4 flex-wrap mt-1">
             <span className="tabular-nums" style={{ fontSize: 'clamp(1.8rem, 5vw, 3.2rem)', fontWeight: 500, letterSpacing: '-.03em', fontFamily: 'var(--font-serif)' }}>{fmtT(ts)}</span>
             <span className="inline-flex items-center gap-2 text-[1.1rem]"><WIcon id={scene.id} night={night} />{sceneLabel}{hourNow && <span className="tabular-nums">· {Math.round(hourNow.temp)}°C</span>}</span>
@@ -170,6 +171,11 @@ export default function Sky() {
           <div className="text-[1rem] first-letter:uppercase mt-2 opacity-90">{fmtDay(dayTs + 12 * 36e5, tz)}{sec && <span> · {sec}</span>}{hol && <span className="font-semibold"> · {hol}</span>}</div>
         </div>
 
+        {W && <div className="glass-strong rounded-3xl p-4 sm:p-6 mb-4 space-y-3" style={GL}>
+          <div className="flex flex-wrap gap-2 items-center"><h2 className="serif text-2xl flex-1">Programme de la journée</h2><button className="btn-solid" onClick={() => { A().setPanel(null); A().openDraft(ts, ts + 30 * 60000); }}>Ajouter un moment</button><button className="btn-ghost" onClick={() => { A().setPanel(null); A().setHorsLoge(true); }}>Coordination Jour J</button></div>
+          {W.dream?.dateKnown === false && <p className="text-sm">La date du mariage reste à définir. Vous consultez une journée de travail.</p>}
+          {evs.length === 0 ? <p>Aucun moment enregistré pour cette journée.</p> : evs.map(({i}) => <button key={i.key} className="w-full text-left flex gap-4 items-baseline border-t border-white/20 py-3" onClick={() => A().reveal(i.id, i.recurring ? i.start : undefined)}><span className="tabular-nums text-lg shrink-0">{fmtT(i.start)} – {fmtT(i.end)}</span><span className="font-medium text-lg">{i.m.title}</span></button>)}
+        </div>}
         {/* repères */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
           {([[Sunrise, t('Lever'), fmtT(times.sunrise)], [Sunset, t('Coucher'), fmtT(times.sunset)], [Sun, t('Durée du jour'), dayLen ? dur(dayLen) : times.polar === 'day' ? t('Soleil de minuit') : t('Nuit polaire')], [Compass, t('Soleil'), `${Math.round(sun.elev)}° · ${Math.round(sun.az)}°`], [Moon, t(mo.name), `${Math.round(mo.illum * 100)} %`]] as const).map(([I, l, v], i) => (
@@ -200,8 +206,10 @@ export default function Sky() {
             return <button key={i} onClick={() => jump(s.a + 60000)} aria-pressed={on} className="chip inline-flex items-center gap-2" style={on ? { boxShadow: 'inset 0 0 0 2px var(--fg)' } : undefined}><span className="w-3 h-3 rounded-full" style={{ background: c }} />{phaseName(s.id)}<span className="tabular-nums opacity-70">{fmtTime(s.a, tz)}</span></button>; })}</div>
         </div>
 
-        {/* contrôles */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* contrôles avancés, repliés par défaut */}
+        <details className="glass-strong rounded-[2rem] p-4 sm:p-5">
+          <summary className="cursor-pointer font-semibold text-base">Réglages avancés du ciel et du temps</summary>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <div className="glass-strong rounded-[2rem] p-5 space-y-4">
             <div className="flex rounded-full p-1" style={{ background: 'var(--glass-2)' }} role="tablist" aria-label={t('Mode du temps')}>
               {([[true, t('Temps réel')], [false, t('Je contrôle le temps')]] as const).map(([v, l]) => <button key={String(v)} role="tab" aria-selected={live === v} onClick={() => { setLive(v); if (v) { setDayTs(todayStart); setPlay(0); } else if (isToday) setFrac((realNow - dayTs) / len); }} className="flex-1 py-2 rounded-full text-[0.95rem] font-medium" style={{ background: live === v ? 'var(--fg)' : 'transparent', color: live === v ? 'var(--ink)' : 'var(--dim)' }}>{l}</button>)}
@@ -213,7 +221,7 @@ export default function Sky() {
             </div>
             <div className="flex flex-wrap gap-2">
               <button className="chip" onClick={() => { setDayTs(todayStart); setLive(true); setPlay(0); }}>{t('Aujourd’hui')}</button><button className="chip" onClick={() => { setDayTs(dayStartPlus(todayStart, 1, tz)); setLive(false); }}>{t('Demain')}</button>
-              {W && <button className="chip" onClick={() => { setDayTs(dayStart(W.date, tz)); setLive(false); setFrac(0.6); if (venue) A().setSettings({ location: { name: venue.name, lat: venue.lat, lng: venue.lng } }); }}>{t('Jour J · mariage')}</button>}
+              {W && W.dream?.dateKnown !== false && <button className="chip" onClick={() => { setDayTs(dayStart(W.date, tz)); setLive(false); setFrac(0.6); if (venue) setLocOv({ name: venue.name, lat: venue.lat, lng: venue.lng }); }}>{t('Jour J · mariage')}</button>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button className="btn-round" style={{ background: 'var(--fg)', color: 'var(--ink)' }} disabled={followLive} onClick={() => setPlay(play ? 0 : 30)} aria-label={play ? t('Pause') : t('Lecture')}>{play ? <Pause size={19} /> : <Play size={19} />}</button>
@@ -265,6 +273,7 @@ export default function Sky() {
             <p className="text-[0.85rem]" style={{ color: 'var(--dim)' }}>{t('Soleil et lune : calculés sur votre appareil, sans service externe. Météo : Open-Meteo, sans clé. La position de la lune est approximative.')}</p>
           </div>
         </div>
+        </details>
       </div>
     </motion.div>
   );
