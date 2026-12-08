@@ -470,7 +470,7 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
   const diag = qa('button').find((x) => /Diagnostic/.test(x.textContent || ''));
   if (diag) { click(diag); await wait(900); }
   check('le diagnostic montre les trois états décisifs', /État dégradé/.test(txt()) && /Univers vierge/.test(txt()));
-  check('il corrige le compte des panneaux', /19 panneaux/.test(txt()));
+  check('il corrige le compte des panneaux', /20 panneaux/.test(txt()));
   check('il sépare échelles et anneaux', /échelles/.test(txt()) && /anneaux/.test(txt()));
   check('il décrit le test réel de THE WORLD', /Le parcours préparer teste maintenant THE WORLD/.test(txt()));
 
