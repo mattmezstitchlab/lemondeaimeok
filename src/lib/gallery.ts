@@ -77,7 +77,7 @@ export const FAMILLES: Famille[] = [
   { id: 'plein-ecran', titre: 'Les surfaces plein écran', sous: 'Ce qui recouvre tout : le monde, le jour J, la mémoire, le film.', ordre: 3, rendu: 'fiche' },
   { id: 'fenetres', titre: 'Les fenêtres et formulaires', sous: 'Fiches, propositions, commandes, sous-fenêtres.', ordre: 4, rendu: 'fiche' },
   { id: 'minisite', titre: 'Le mini-site événementiel', sous: 'Le même moteur, rendu pour les visiteurs, les invités, les proches.', ordre: 5, rendu: 'fiche' },
-  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 14 entrées et les quatre gestes du +.', ordre: 6 },
+  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 9 entrées principales, 5 outils avancés et les quatre gestes du +.', ordre: 6 },
   { id: 'dimensions', titre: 'Les dix dimensions', sous: 'Les échelles de temps, et les anneaux qui les allument.', ordre: 7 },
   { id: 'menus', titre: 'Menus et sous-menus', sous: 'Barre du haut, barre d’outils, dock THE WORLD, groupes AI et ME.', ordre: 8 , rendu: 'fiche' },
   { id: 'etats', titre: 'États vides et états remplis', sous: 'Ce que dit l’application quand il n’y a rien, et quand tout est là.', ordre: 9 },
@@ -241,9 +241,9 @@ export const ECRANS: Ecran[] = [
     fiche: { composant: 'Wedding.tsx · ScenariosSheet', emplacement: 'ME › Scénarios (univers mariage).', dependances: ['mariage actif', 'programme'], roles: ['propriétaire'], reste: 'Chaque scénario passe par une proposition : rien ne s’applique seul.' },
   },
   {
-    id: 'dream', nom: 'DREAM — le salon LE MONDE AIME', fonction: 'Affiche, compte à rebours, mini-site : l’univers présenté, pas seulement organisé.',
+    id: 'dream', nom: 'Éditeur du mini-site', fonction: 'Faire-part, informations et choix de partage. Le salon historique est retiré du parcours principal.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-dream',
-    fiche: { composant: 'Dream.tsx', emplacement: 'ME › Mon mariage (3 onglets : Mon mariage, Compte à rebours, Mini-site).', dependances: ['univers mariage'], roles: ['propriétaire'], reste: 'Les 3 onglets sont accessibles ; l’onglet Mini-site se termine par une publication qui exige /api/minisite.' },
+    fiche: { composant: 'Dream.tsx', emplacement: 'Accueil › Modifier le mini-site, ou ME › Mini-site.', dependances: ['univers mariage'], roles: ['propriétaire'], reste: 'Édition locale. Publication désactivée en préproduction ; elle exige une API sécurisée.' },
   },
   {
     id: 'forever', nom: 'FOREVER — mémoire long terme', fonction: 'Capsules scellées, livre de vie, transmission. Ce qui reste quand le temps passe.',
@@ -513,9 +513,9 @@ export const ECRANS: Ecran[] = [
     fiche: { composant: 'store.ts · setTimelineOpen (aucun rendu)', emplacement: 'Nulle part.', dependances: ['un composant qui n’existe pas'], roles: ['—'], reste: '`setTimelineOpen(true)` met `panel: \'timeline\'` : App.tsx ne rend rien pour cette valeur. La traduction « Journée · timeline » existe déjà.' },
   },
   {
-    id: 'landing', nom: 'Landing', fonction: 'Un état `landing` et un `setLanding` qui ne fait rien. C’est l’emplacement vide de la future page publique.',
-    famille: 'orphelins', statut: 'inaccessible', scene: 's-landing',
-    fiche: { composant: 'store.ts · landing (no-op)', emplacement: 'Nulle part. Aucun rendu ne lit `landing`.', dependances: ['—'], roles: ['—'], reste: 'Ne pas le supprimer sans décision : c’est exactement le point d’accroche de la landing d’AIME. Il est mort aujourd’hui, et la galerie le dit.' },
+    id: 'landing', nom: 'Accueil AIME', fonction: 'Créer son mariage, puis retrouver son mini-site et les accès privés.',
+    famille: 'orphelins', statut: 'non-teste', scene: 's-landing',
+    fiche: { composant: 'WeddingHome.tsx · SiteView', emplacement: 'Racine et logo AIME.', dependances: ['données locales du mariage'], roles: ['propriétaire'], reste: 'Accueil et aperçu local : ni authentification de rôle ni publication réelle validées.' },
   },
   {
     id: 'vite-deploy', nom: 'Variable de déploiement', fonction: '`VITE_AIME_DEPLOYMENT` est posée dans la CI, mais aucun fichier de `src/` ne la lit.',
@@ -552,7 +552,7 @@ export const ECRANS: Ecran[] = [
 export interface AimeEntree { id: string; cote: 'ai' | 'me'; label: string; hint: string; univers: 'tous' | 'mariage'; }
 
 export const AIME_ENTREES: AimeEntree[] = [
-  { id: 'ciel', cote: 'ai', label: 'Ciel & temps', hint: 'La lumière réelle, la météo, les phases du jour.', univers: 'tous' },
+  { id: 'ciel', cote: 'ai', label: 'Programme & ciel', hint: 'Moments de la journée, lumière et météo.', univers: 'tous' },
   { id: 'conflits', cote: 'ai', label: 'Conflits & risques', hint: 'Chevauchements, conditions en attente et solutions.', univers: 'tous' },
   { id: 'monde', cote: 'ai', label: 'Carte & lieux', hint: 'Lieux, trajets, présence et carte au cœur du cadran.', univers: 'tous' },
   { id: 'personnes', cote: 'ai', label: 'Personnes', hint: 'Invités, familles, prestataires : le temps des autres.', univers: 'mariage' },
@@ -563,14 +563,14 @@ export const AIME_ENTREES: AimeEntree[] = [
   { id: 'soundtrack', cote: 'me', label: 'Soundtrack', hint: 'La partition du mariage, négociée avec les artistes.', univers: 'mariage' },
   { id: 'budget', cote: 'me', label: 'Budget', hint: 'La valeur du temps : estimé, confirmé, encaissé.', univers: 'mariage' },
   { id: 'scenarios', cote: 'me', label: 'Scénarios', hint: 'Et si ? Déplacer le réel, voir les conséquences.', univers: 'mariage' },
-  { id: 'salon', cote: 'me', label: 'Mon mariage', hint: 'Programme, préparatifs, compte à rebours et mini-site.', univers: 'mariage' },
+  { id: 'salon', cote: 'me', label: 'Mini-site', hint: 'Modifier votre faire-part, les informations et le partage.', univers: 'mariage' },
   { id: 'espaces', cote: 'me', label: 'Espaces partagés', hint: 'Le temps partagé avec d’autres.', univers: 'tous' },
   { id: 'reglages', cote: 'me', label: 'Réglages', hint: 'Identité, origines, langue, apparence et données.', univers: 'tous' },
 ];
 
 /** Les onze sections du mini-site, avec leur état par défaut. */
 export const SECTIONS_SITE: { id: string; label: string; defaut: boolean; note: string }[] = [
-  { id: 'poster', label: 'Affiche', defaut: true, note: 'L’affiche en ouverture, dessinée en SVG.' },
+  { id: 'poster', label: 'Faire-part', defaut: true, note: 'Invitation SVG en deuxième section.' },
   { id: 'couple', label: 'Présentation du couple', defaut: true, note: 'Portraits et texte de votre choix.' },
   { id: 'countdown', label: 'Compte à rebours', defaut: true, note: 'Années, mois, jours, heures, minutes, secondes, et vos jalons.' },
   { id: 'program', label: 'Programme', defaut: false, note: 'Seulement les moments que vous cochez.' },
