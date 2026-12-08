@@ -42,6 +42,8 @@ function assumptions(rows: Row[], W: WeddingCfg): string[] {
   if (rows.some((r) => r.m.simulated)) out.push('Les durées de trajet sont estimées à vol d’oiseau (détour routier moyen, vitesse moyenne) : aucune navigation n’est connectée.');
   if (rows.some((r) => r.m.conditions.some((c) => !c.met))) out.push('Certains moments portent des conditions non remplies : ils sont signalés « à risque », pas annulés.');
   if (rows.some((r) => r.m.status === 'tentative')) out.push('Certains moments sont encore provisoires : un prestataire ou un participant n’a pas confirmé.');
+  const imported = rows.filter((r) => r.m.source === 'ics').length;
+  if (imported) out.push(`${imported} moment${imported > 1 ? 's' : ''} vien${imported > 1 ? 'nent' : 't'} d’un calendrier importé : ces heures n’ont pas été confirmées ici.`);
   if (W.venues.length === 0) out.push('Aucun lieu n’est enregistré : les lieux ne figurent pas sur cette fiche.');
   if (rows.length === 0) out.push('Le programme de la journée est vide : cette fiche ne contient que l’état civil de l’événement.');
   out.push('Les heures sont celles du fuseau réglé dans AIME ; un invité dans un autre fuseau doit convertir.');

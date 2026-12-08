@@ -243,6 +243,8 @@ function Details({ m, patch, isDraft, occ, readOnly, titleErr, setTitleErr }: PP
         </div></div>
         <div><span className="lbl">Matériel utilisé</span><div className="flex gap-1.5 flex-wrap">{wed.equipment.map((q) => <button key={q.id} className={`chip ${m.equipIds?.includes(q.id) ? 'chip-on' : ''}`} onClick={() => { const cur = m.equipIds || []; patch({ equipIds: cur.includes(q.id) ? cur.filter((x) => x !== q.id) : [...cur, q.id] }); }}>{q.name}</button>)}</div></div>
         {m.simulated && <p className="text-[0.95rem]" style={{ color: 'var(--glow)' }}>Trajet simulé : la durée vient de la distance entre les lieux, sans service de navigation connecté.</p>}
+        {m.source === 'ics' && <p className="text-[0.95rem]" style={{ color: 'var(--dim)' }}>Importé depuis un calendrier (.ics) : les heures viennent de ce fichier, pas d’une confirmation. Corrigez-les si votre agenda s’est trompé.</p>}
+        {m.source === 'share' && <p className="text-[0.95rem]" style={{ color: 'var(--dim)' }}>Reçu d’un partage : cette heure n’est pas la vôtre tant que vous ne l’avez pas confirmée.</p>}
       </>}
       <div>
         <span className="lbl">{wed ? 'Nature' : 'Anneau'}</span>

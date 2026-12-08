@@ -726,7 +726,16 @@ export const useApp = create<AppState>((set, get) => {
       const ms = fromICS(text, get().settings.tz);
       if (!ms.length) return 'Aucun événement trouvé dans ce fichier ICS.';
       const ex = Object.values(get().data.moments);
-      const fresh = ms.filter((m) => !ex.some((e) => e.title === m.title && e.start === m.start));
+      /* Un événement importé doit exister dans l'univers courant : sans `universe`
+         ni ring « moments », il était enregistré mais invisible au cadran, à la
+         journée et au Jour J. On ne le laisse pas exister hors de tout regard.
+         L'origine est écrite : un import n'est pas indistingable d'une saisie. */
+      const U = get().settings.universe;
+      const fresh = ms.filter((m) => !ex.some((e) => e.title === m.title && e.start === m.start)).map((m) => ({
+        ...m, source: 'ics' as const,
+        ...(U ? { universe: U } : {}),
+        ring: m.ring || 'moments', owner: m.owner || 'me',
+      }));
       get().commit(`Import ICS (${fresh.length})`, (d) => ({ ...d, moments: { ...d.moments, ...Object.fromEntries(fresh.map((m) => [m.id, m])) } }));
       return `${fresh.length} événement(s) importé(s)${ms.length - fresh.length ? `, ${ms.length - fresh.length} doublon(s) ignoré(s)` : ''}.`;
     },

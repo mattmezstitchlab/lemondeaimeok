@@ -92,6 +92,9 @@ export interface Moment {
   important?: boolean; isDemo?: boolean; remote?: boolean; createdAt: number; updatedAt: number;
   /** Risques assumés (conflits laissés ouverts par choix), cf. interface Assumed. */
   assumed?: Assumed[];
+  /** Origine déclarée quand elle n'est pas la saisie directe (ex. « ics »).
+   *  Sert à dire d'où vient une heure — jamais à la présenter comme certaine. */
+  source?: 'ics' | 'import' | 'share';
   /**
    * Marque d'AFFICHAGE seulement (jamais persistée) : un moment sorti du replay
    * parce que rien ne prouve qu'il a eu lieu. Il reste dans le programme — le
