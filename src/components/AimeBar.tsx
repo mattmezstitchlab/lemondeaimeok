@@ -146,7 +146,6 @@ function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeE
     ? [
       { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'conflits'].includes(e.id)) },
       { label: 'Les autres', items: list.filter((e) => ['personnes'].includes(e.id)) },
-      { label: 'Leur temps', items: list.filter((e) => ['jourj'].includes(e.id)) },
     ]
     : [
       { label: 'Ce que je vis', items: list.filter((e) => ['anneaux', 'soundtrack', 'budget', 'scenarios', 'salon'].includes(e.id)) },
