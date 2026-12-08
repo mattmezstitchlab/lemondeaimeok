@@ -3,7 +3,7 @@ import type { RingId as RingIdT, WeddingCfg, LiveState, SoundCue, DreamCfg, Fore
 import type { Change, Data, HistoryEntry, Link, Moment, Person, Perm, Proposal, RingId, Settings, Space } from './types';
 import { newMoment, uid } from './types';
 import { defaultSettings } from './defaults';
-import { applyChanges, baseId, chain, findConflicts, planMove, previewMap, travelMinutes } from './engine';
+import { applyChanges, baseId, chain, findConflicts, findFreeSlot, planMove, previewMap, travelMinutes } from './engine';
 import { buildWedding, WEDDING_PRESETS, WEDDING_GROUPS, WEDDING_RINGS } from './wedding';
 import { ensureWorld } from './worldseed';
 import { demoMusic, hasDemoProgramme, seedSound } from './soundseed';
@@ -11,7 +11,8 @@ import { defaultDream } from './dream';
 import { addToDate, emptyForever, foreverOf, phaseOf } from './forever';
 import { instantiate, type Template } from './demo';
 import { applyTheme } from './themes';
-import { addDays, zoned } from './tz';
+import { addDays, dur, fmtShort, fmtTime, zoned } from './tz';
+import { t } from './i18n';
 import { fromICS, toICS } from './ics';
 import { instancesIn } from './recurrence';
 import supabase from './supabase';
@@ -95,7 +96,7 @@ export interface AppState {
   foreverSim: number | null; setForeverSim: (t: number | null) => void; foreverTab: ForeverTab; foreverFocus: { ref?: string; venueId?: string; personId?: string } | null; openForever: (tab?: ForeverTab, focus?: { ref?: string; venueId?: string; personId?: string }) => void; setForeverTab: (t: ForeverTab) => void; replayOpen: boolean; setReplay: (b: boolean) => void; updateForever: (fn: (f: ForeverCfg) => ForeverCfg) => void; ensureForever: () => void;
   railOpen: boolean; setRailOpen: (b: boolean) => void;
   filtersOpen: boolean; setFiltersOpen: (b: boolean) => void;
-  landing: boolean; setLanding: (b: boolean) => void; dreamCreate: boolean; setDreamCreate: (b: boolean) => void; dreamTab: DreamTab; openDream: (tab?: DreamTab) => void; setDreamTab: (t: DreamTab) => void; trailerOpen: boolean; setTrailer: (b: boolean, start?: number) => void; trailerStart: number;
+  landing: boolean; setLanding: (b: boolean) => void; sheetPlus: boolean; setSheetPlus: (b: boolean) => void; findFree: (min: number) => void; dreamCreate: boolean; setDreamCreate: (b: boolean) => void; dreamTab: DreamTab; openDream: (tab?: DreamTab) => void; setDreamTab: (t: DreamTab) => void; trailerOpen: boolean; setTrailer: (b: boolean, start?: number) => void; trailerStart: number;
   createWorld: (i: { names: [string, string]; date: number | null; place: string; portraits: [string | undefined, string | undefined] }) => void; deleteWorld: () => void; updateDream: (p: Partial<DreamCfg>) => void;
   soundLive: boolean; soundLiveFor: string | null; setSoundLive: (b: boolean, artistId?: string | null) => void; ensureSound: () => void; createCue: (m: Partial<Moment>, forId?: string | null) => string; linkCue: (cueId: string, forId: string | null) => void;
   film: boolean; setFilm: (b: boolean) => void; liveJump: number | null; skyJump: { ts: number; lat: number; lng: number; name: string } | null;
@@ -284,6 +285,16 @@ export const useApp = create<AppState>((set, get) => {
     railOpen: false, setRailOpen: (b) => set({ railOpen: b }),
     filtersOpen: false, setFiltersOpen: (b) => set({ filtersOpen: b }),
     landing: false, setLanding: () => undefined,
+    sheetPlus: false,
+    setSheetPlus(b) { set({ sheetPlus: b }); },
+    /* « + » → temps libre : la première plage où le moteur ne voit personne. Aucune création implicite. */
+    findFree(min) {
+      const s = get();
+      const slot = findFreeSlot(s.data, s.settings, min * 60000, Math.max(Date.now(), s.follow ? Date.now() : s.focus));
+      if (!slot) { get().toast(t('Aucune plage libre dans les trois prochaines semaines — vérifiez vos disponibilités.'), { essential: true, action: { label: t('Réglages'), run: () => get().openSettings('general') } }); return; }
+      get().toast(`${fmtShort(slot.start, s.settings.tz)} · ${fmtTime(slot.start, s.settings.tz, s.settings.hour12)} — ${dur(slot.end - slot.start)} ${t('de temps libre')}`, { action: { label: t('Poser ce moment'), run: () => get().openDraft(slot.start, slot.end) } });
+      set({ focus: slot.start, follow: false, zoomTarget: 2 });
+    },
     dreamCreate: false, setDreamCreate: (b) => { if (b) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } } set({ dreamCreate: b, ...(b ? { landing: false } : {}) }); },
     dreamTab: 'lobby', setDreamTab: (t) => set({ dreamTab: t }),
     openDream(tab) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } set((s) => ({ panel: 'dream', dreamTab: tab ?? s.dreamTab, landing: false, selected: null, draft: null, proposal: null, film: false, worldOpen: false, horsLoge: false })); },

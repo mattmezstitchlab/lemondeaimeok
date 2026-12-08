@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { BookOpen, Filter, ArrowLeft, Film, Music2, Radio, Globe2, CloudSun, Play, Heart, Map as MapIcon, Wallet, GitBranch, Users, ChevronLeft, ChevronRight, Clock, History, Image as ImageIcon, Maximize2, Plus, Search, Settings2, TriangleAlert, Layers, Sparkles, CalendarHeart, Crosshair, Share2, Repeat } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { intlLocale } from './lib/i18n';
 import { useApp } from './lib/store';
 import { THEMES } from './lib/themes';
@@ -24,7 +24,7 @@ import { applyTheme } from './lib/themes';
 import { dayTimes, skyColors, sunPos, weatherSky, sceneOf } from './lib/astro';
 import { defaultLoc, sceneFromCode, weatherDay, ymd } from './lib/weather';
 import TopBar, { useDesktop } from './components/TopBar';
-import SideRail, { type RailItem } from './components/SideRail';
+import AimeBar from './components/AimeBar';
 import { BudgetSheet, MapSheet, ModeBar, PeopleSheet, ProfileSheet, ScenariosSheet } from './components/Wedding';
 import WorldScreen from './components/World';
 import SoundtrackPage from './components/Soundtrack';
@@ -52,9 +52,7 @@ export default function App() {
   const horsLoge = useApp((s) => s.horsLoge), art = useApp((s) => s.art), film = useApp((s) => s.film), worldOpen = useApp((s) => s.worldOpen), worldCenter = useApp((s) => s.world), soundLive = useApp((s) => s.soundLive), dreamCreate = useApp((s) => s.dreamCreate), trailerOpen = useApp((s) => s.trailerOpen);
   const toasts = useApp((s) => s.toasts), joinOffer = useApp((s) => s.joinOffer), follow = useApp((s) => s.follow);
   const history = useApp((s) => s.history), cursor = useApp((s) => s.cursor);
-  const nConf = useApp((s) => { if (!s.railOpen) return 0; const w = conflictWindow(s.settings, Math.floor(Date.now() / 3600000) * 3600000); return findConflicts(s.data, s.settings, w[0], w[1]).filter((c) => c.hard).length; });
   const desktop = useDesktop();
-  const wideNav = useDesktop(useApp.getState().settings.universe === 'wedding' ? '(min-width: 1420px)' : '(min-width: 1280px)');
   const areaRef = useRef<HTMLDivElement>(null);
   const { w, h } = useSize(areaRef);
   const th = THEMES[st.theme];
@@ -125,6 +123,7 @@ export default function App() {
       const s = useApp.getState();
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); s.setPanel('search'); return; }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? s.redo() : s.undo(); return; }
+      if (e.key === 'Escape' && s.sheetPlus) { e.preventDefault(); s.setSheetPlus(false); return; }
       if (e.key === 'Escape' && (e.defaultPrevented || s.trailerOpen || s.dreamCreate)) return;
       if (e.key === 'Escape') { if (s.art) { s.setArt(false); if (document.fullscreenElement) void document.exitFullscreen(); } else if (s.proposal) s.setProposal(null); else if (s.panel) s.setPanel(null); else if (s.draft) s.setDraft(null); else if (s.selected) s.select(null); else if (s.pin) s.setPin(null); return; }
       if (typing || e.metaKey || e.ctrlKey || e.altKey || s.horsLoge || s.film || s.worldOpen || s.soundLive || s.dreamCreate || s.trailerOpen) return;
@@ -168,35 +167,13 @@ export default function App() {
   useEffect(() => { if (boot === 'ok' && st.universe === 'wedding') useApp.getState().ensureSound(); }, [boot, st.universe]);
 
   const real = st.wedding?.isDemo === false; const wed = st.universe === 'wedding'; const go = (f: () => void) => () => { A().setRailOpen(false); f(); };
-  const items: RailItem[] = [
-    { g: 'Recherche', i: Search, l: t('Rechercher · créer, dire une intention'), k: '/', p: 'search', f: go(() => A().setPanel('search')) },
-    { g: 'Recherche', i: Plus, l: t('Nouveau moment'), f: go(() => { const q = 15 * 60000; const s0 = Math.ceil((follow ? Date.now() : A().focus) / q) * q; A().setPanel(null); A().openDraft(s0, s0 + 36e5); }) },
-    { g: 'Cadran', i: Layers, l: t('Anneaux'), p: 'rings', f: go(() => A().setPanel('rings')) },
-    { g: 'Cadran', i: CloudSun, l: t('Ciel & temps'), k: 'c', p: 'sky', f: go(() => A().setPanel('sky')) },
-    { g: 'Cadran', i: TriangleAlert, l: nConf ? `${t('Conflits')} (${nConf})` : t('Conflits'), p: 'conflicts', f: go(() => A().setPanel('conflicts')) },
-    ...(st.universe === 'wedding' && st.wedding ? [{ g: 'Cadran', i: CalendarHeart, l: t('Aller au jour J'), f: go(() => { A().setPanel(null); useApp.setState({ focus: st.wedding!.date, follow: false }); A().setZoomTarget(3); }) }, { g: 'Cadran', i: Filter, l: t('Filtres du mariage'), f: go(() => { A().setPanel(null); A().setFiltersOpen(true); }) }] : []),
-    { g: 'Cadran', i: Maximize2, l: t('Horloge plein écran'), k: 'f', f: go(() => { A().setPanel(null); A().setArt(true); document.documentElement.requestFullscreen?.().catch(() => undefined); }) },
-    ...(wed ? [{ g: 'Lieux', i: MapIcon, l: t('Carte & lieux'), p: 'map', f: go(() => A().setPanel('map')) }] : []),
-    { g: 'Lieux', i: Globe2, l: t('THE WORLD · carte plein écran'), k: 'W', f: go(() => { A().setPanel(null); A().openWorld(); }) },
-    { g: 'Lieux', i: Crosshair, l: worldCenter ? t('Retirer la carte du centre') : t('Carte au centre du cadran'), k: 'w', f: go(() => { A().setPanel(null); A().setWorld(!worldCenter); }) },
-    ...(wed ? [{ g: 'Mariage', i: Users, l: t('Personnes · invités et prestataires'), p: 'people', f: go(() => A().setPanel('people')) }, { g: 'Mariage', i: Wallet, l: t('Budget'), p: 'budget', f: go(() => A().setPanel('budget')) }, { g: 'Mariage', i: GitBranch, l: t('Scénarios'), p: 'scenarios', f: go(() => A().setPanel('scenarios')) }, { g: 'Mariage', i: Music2, l: t('Soundtrack · la partition du mariage'), k: 'm', p: 'soundtrack', f: go(() => A().setPanel('soundtrack')) }, { g: 'Mariage', i: Sparkles, l: t('Salon · LE MONDE AIME'), p: 'dream', f: go(() => A().openDream('lobby')) }] : []),
-    ...(st.universe === 'wedding' && st.wedding ? [{ g: 'Vivre', i: Play, l: t('Vivre notre mariage'), f: go(() => { A().setPanel(null); A().setFilm(true); }) }, { g: 'Vivre', i: Film, l: t('Bande-annonce de votre mariage'), f: go(() => { A().setPanel(null); A().setTrailer(true); }) }, { g: 'Vivre', i: Radio, l: t('Mode LIVE · DJ et musiciens'), f: go(() => A().setSoundLive(true, null)) }] : []),
-    ...(wed && st.wedding ? [{ g: 'Vivre', i: Clock, l: t('Jour J · Live'), k: 'h', f: go(() => { A().setPanel(null); A().setHorsLoge(true); }) }] : []),
-    { g: 'Mémoire', i: ImageIcon, l: t('Mémoire vivante'), p: 'memory', f: go(() => A().setPanel('memory')) },
-    { g: 'Mémoire', i: BookOpen, l: t('Forever · capsules & livre'), f: go(() => A().openForever()) },
-    { g: 'Mémoire', i: History, l: t('Historique'), p: 'journal', f: go(() => A().setPanel('journal')) },
-    { g: 'Mémoire', i: Share2, l: t('Espaces partagés'), p: 'spaces', f: go(() => A().setPanel('spaces')) },
-    { g: 'Réglages', i: Settings2, l: t('Réglages'), p: 'settings', f: go(() => A().openSettings()) },
-    { g: 'Réglages', i: Repeat, l: wed ? t('Revenir à la vie quotidienne') : t('Mode Mariage'), f: go(() => { A().setPanel(null); A().setUniverse(wed ? 'life' : 'wedding'); }) },
-    ...(real ? [] : [{ g: 'Réglages', i: Heart, l: t('Imaginez votre mariage'), f: go(() => { A().setPanel(null); A().setDreamCreate(true); }) }]),
-  ];
   return (
     <div key={lang} className={`fixed inset-0 overflow-hidden ${th.mono ? 'is-mono' : ''} ${!th.mono && !panel ? 'on-portrait' : ''}`} style={{ background: 'var(--bg)' }}>
       {th.mono ? <><Clouds />{th.stars && <Stars />}</> : <div className="portrait-bg" aria-hidden />}
 
       {!art && !film && <TopBar />}
       {!art && !horsLoge && !film && <ModeBar />}
-      {!art && !horsLoge && !film && <SideRail items={items} panel={panel} />}
+      {!art && !film && <AimeBar />}
 
       {/* dial area */}
       <div ref={areaRef} className="absolute" style={{ zIndex: 0, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : desktop ? '34%' : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
@@ -211,7 +188,7 @@ export default function App() {
 
       {/* footer controls */}
       {!art && (
-        <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-3 pb-3 sm:pb-4 pt-2" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
+        <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-3 pb-[4.8rem] sm:pb-[5.1rem] pt-2" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
           <div className="flex items-center justify-center gap-2 w-full max-w-[1040px] px-3">
             <button className="btn-round shrink-0" onClick={() => { const sc = Math.round(zoomTarget); A().setFocus(stepFocus(sc, follow ? Date.now() : A().focus, -1, st.tz)); }} aria-label={t('Période précédente')}><ChevronLeft size={20} /></button>
             <div className="hidden sm:block flex-1 min-w-[120px] px-2"><label className="block flex-1 min-w-0">

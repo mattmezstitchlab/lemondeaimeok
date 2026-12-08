@@ -172,7 +172,7 @@ export default function WorldScreen() {
       </div>
 
       {/* haut gauche */}
-      <div className="absolute z-20 left-3 sm:left-5 md:left-[4.2rem] top-3 sm:top-4 flex flex-col gap-2 items-start" style={{ maxWidth: side ? 'calc(100% - 760px)' : mobile ? 'calc(100% - 70px)' : 'calc(100% - 280px)' }}>
+      <div className="absolute z-20 left-3 sm:left-5 top-3 sm:top-4 flex flex-col gap-2 items-start" style={{ maxWidth: side ? 'calc(100% - 760px)' : mobile ? 'calc(100% - 70px)' : 'calc(100% - 280px)' }}>
         <div className="flex items-center gap-2 flex-wrap">
           <button className="btn-round shrink-0" onClick={close} aria-label="Quitter THE WORLD"><X size={19} /></button>
           <span className="glass rounded-full pl-3 pr-4 py-2 inline-flex items-center gap-2 text-[0.92rem] font-semibold tracking-[.12em]"><Globe2 size={17} style={{ color: '#a9b8ff' }} />THE WORLD</span>
@@ -198,7 +198,7 @@ export default function WorldScreen() {
 
       {pick && <div className="absolute z-30 left-1/2 -translate-x-1/2 top-20 glass-strong rounded-full pl-5 pr-2 py-2 flex items-center gap-3"><MapPin size={18} style={{ color: '#fcd34d' }} /><span className="text-[0.98rem]">Touchez la carte pour choisir la position</span><button className="btn-ghost !py-1.5" onClick={() => setPick(null)}>Annuler</button></div>}
       {extra && <div className="absolute z-20 left-1/2 -translate-x-1/2 top-[4.4rem] glass rounded-full pl-4 pr-2 py-1.5 flex items-center gap-3 text-[0.9rem]"><span className="w-6 h-[3px] rounded" style={{ background: '#60a5fa' }} />Itinéraire calculé · {extra.label}<button className="btn-ghost !py-1 !px-3" onClick={() => setExtra(null)}>Effacer</button></div>}
-      {!follow && !pick && <button className="absolute z-20 left-3 sm:left-5 md:left-[4.2rem] glass rounded-full px-3.5 py-2 text-[0.88rem] font-medium inline-flex items-center gap-2" style={{ bottom: barH + 14 + (win.w >= 1100 ? 0 : 0) }} onClick={() => { setFollow(true); setSelVenue(null); setSelPerson(null); keyRef.current = ''; fit(); }}><Navigation size={15} />Suivre l’action</button>}
+      {!follow && !pick && <button className="absolute z-20 left-3 sm:left-5 glass rounded-full px-3.5 py-2 text-[0.88rem] font-medium inline-flex items-center gap-2" style={{ bottom: barH + 14 + (win.w >= 1100 ? 0 : 0) }} onClick={() => { setFollow(true); setSelVenue(null); setSelPerson(null); keyRef.current = ''; fit(); }}><Navigation size={15} />Suivre l’action</button>}
 
       {/* mini cadran synchronisé */}
       {win.w >= 1100 && !side && <div className="absolute z-10" style={{ left: 72, bottom: barH + 64 }}><MiniDial size={176} view={view} S={S} E={E} t={t} tz={P.tz} h12={P.hour12} onJump={jump} showProv /></div>}

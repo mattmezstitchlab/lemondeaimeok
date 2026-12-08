@@ -55,7 +55,7 @@ export function ModeBar() {
   const provs = Object.values(people).filter((p) => p.kind === 'provider');
   const nF = W ? Object.values(W.filter).filter(Boolean).length : 0;
   return (
-    <div className="fixed left-3 md:left-[4.2rem] top-[4.6rem] sm:top-[5.4rem] z-30 flex items-center gap-2">
+    <div className="fixed left-3 top-[4.6rem] sm:top-[5.4rem] z-30 flex items-center gap-2">
       {wed && W && (
         <div className="relative">
           <AnimatePresence>{open && (
