@@ -138,7 +138,10 @@ export default function AimeBar() {
 
 function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeEntry[]; u: Universe; onPick: () => void }) {
   const A = useApp.getState;
-  const list = entries.filter((e) => e.keep(u));
+  const available = entries.filter((e) => e.keep(u));
+  const [advanced, setAdvanced] = useState(false);
+  const secondary = new Set(['anneaux', 'scenarios', 'journal', 'espaces', 'soundtrack']);
+  const list = available.filter(e => advanced || !secondary.has(e.id));
   const groups: { label: string; items: AimeEntry[] }[] = side === 'ai'
     ? [
       { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'conflits'].includes(e.id)) },
@@ -180,6 +183,7 @@ function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeE
           </div>
         ))}
       </div>
+      {available.some(e => secondary.has(e.id)) && <button className="btn-ghost w-full" onClick={() => setAdvanced(v => !v)} aria-expanded={advanced}>{advanced ? "Masquer les outils avancés" : "Outils avancés"}</button>}
       <div className="aime-sheet-foot">
         <kbd>Échap</kbd> ferme · <kbd>/</kbd> commande universelle
       </div>
