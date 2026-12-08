@@ -74,7 +74,8 @@ export default function AimeBar() {
   }, [open]);
 
   const replayOpen = useApp((s) => s.replayOpen);
-  const over = film || replayOpen || worldOpen || horsLoge || soundLive || trailerOpen || dreamCreate || !!foreverSim || A().art || !!panel;
+  const constellationOpen = useApp((s) => s.constellationOpen);
+  const over = film || replayOpen || constellationOpen || worldOpen || horsLoge || soundLive || trailerOpen || dreamCreate || !!foreverSim || A().art || !!panel;
   if (over) return null;
 
   const busy = !!selected || !!draft;

@@ -29,6 +29,7 @@ import { BudgetSheet, MapSheet, ModeBar, PeopleSheet, ProfileSheet, ScenariosShe
 import WorldScreen from './components/World';
 import SoundtrackPage from './components/Soundtrack';
 import ForeverPage from './components/Forever';
+import Constellation from './components/Constellation';
 import SoundLive from './components/SoundLive';
 import DreamPage from './components/Dream';
 import DreamCreate from './components/DreamCreate';
@@ -49,7 +50,7 @@ export default function App() {
   const A = useApp.getState;
   const boot = useApp((s) => s.boot), st = useApp((s) => s.settings), zoomTarget = useApp((s) => s.zoomTarget), zoom = useApp((s) => s.zoom);
   const selected = useApp((s) => s.selected), draft = useApp((s) => s.draft), panel = useApp((s) => s.panel), proposal = useApp((s) => s.proposal);
-  const horsLoge = useApp((s) => s.horsLoge), art = useApp((s) => s.art), film = useApp((s) => s.film), replayOpen = useApp((s) => s.replayOpen), worldOpen = useApp((s) => s.worldOpen), worldCenter = useApp((s) => s.world), soundLive = useApp((s) => s.soundLive), dreamCreate = useApp((s) => s.dreamCreate), trailerOpen = useApp((s) => s.trailerOpen);
+  const horsLoge = useApp((s) => s.horsLoge), art = useApp((s) => s.art), film = useApp((s) => s.film), replayOpen = useApp((s) => s.replayOpen), constellationOpen = useApp((s) => s.constellationOpen), worldOpen = useApp((s) => s.worldOpen), worldCenter = useApp((s) => s.world), soundLive = useApp((s) => s.soundLive), dreamCreate = useApp((s) => s.dreamCreate), trailerOpen = useApp((s) => s.trailerOpen);
   const toasts = useApp((s) => s.toasts), joinOffer = useApp((s) => s.joinOffer), follow = useApp((s) => s.follow);
   const history = useApp((s) => s.history), cursor = useApp((s) => s.cursor);
   const desktop = useDesktop();
@@ -271,6 +272,7 @@ export default function App() {
       <AnimatePresence>{trailerOpen && <Trailer key="trailer" />}</AnimatePresence>
       <AnimatePresence>{dreamCreate && <DreamCreate key="dreamcreate" />}</AnimatePresence>
       <AnimatePresence>{horsLoge && st.universe === 'wedding' && st.wedding && <LiveDay key="live" />}</AnimatePresence>
+      {constellationOpen && <Constellation key="constellation" onBack={() => A().setConstellation(false)} />}
       {scale < 0 && null}
     </div>
   );

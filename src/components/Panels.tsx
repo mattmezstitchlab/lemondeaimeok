@@ -245,7 +245,7 @@ export function MemorySheet() {
               <div className="text-sm leading-tight">{i.m.title}</div><div className="text-[10px] opacity-70">{fmtShort(i.start, st.tz)} {parts(i.start, st.tz).y}</div></div>
           </button>; })}
       </div>
-      <button className="btn-ghost w-full" onClick={() => { A().setPanel(null); useApp.setState({ zoomTarget: 9 }); }}>Explorer la constellation de ma vie</button>
+      <button className="btn-ghost w-full" onClick={() => A().setConstellation(true)}>Explorer la constellation de ma vie</button>
     </Sheet>
   );
 }

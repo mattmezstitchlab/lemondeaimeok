@@ -93,7 +93,7 @@ export interface AppState {
   spaceInfo: Record<string, SpaceInfo>; spaceCode: string; setSpaceCode: (c: string) => void;
   world: boolean; setWorld: (b: boolean) => void; worldOpen: boolean; worldJump: { t?: number; focus?: import('./world').WFocus } | null; openWorld: (j?: { t?: number; focus?: import('./world').WFocus }) => void; closeWorld: () => void;
   share: ShareState | null; startShare: (codes: string[], ms: number) => Promise<string | null>; stopShare: (silent?: boolean) => Promise<void>; setCastId: (id: string | undefined) => void;
-  foreverSim: number | null; setForeverSim: (t: number | null) => void; foreverTab: ForeverTab; foreverFocus: { ref?: string; venueId?: string; personId?: string } | null; openForever: (tab?: ForeverTab, focus?: { ref?: string; venueId?: string; personId?: string }) => void; setForeverTab: (t: ForeverTab) => void; replayOpen: boolean; setReplay: (b: boolean) => void; updateForever: (fn: (f: ForeverCfg) => ForeverCfg) => void; ensureForever: () => void;
+  foreverSim: number | null; setForeverSim: (t: number | null) => void; foreverTab: ForeverTab; foreverFocus: { ref?: string; venueId?: string; personId?: string } | null; openForever: (tab?: ForeverTab, focus?: { ref?: string; venueId?: string; personId?: string }) => void; setForeverTab: (t: ForeverTab) => void; replayOpen: boolean; setReplay: (b: boolean) => void; constellationOpen: boolean; setConstellation: (b: boolean) => void; updateForever: (fn: (f: ForeverCfg) => ForeverCfg) => void; ensureForever: () => void;
   railOpen: boolean; setRailOpen: (b: boolean) => void;
   filtersOpen: boolean; setFiltersOpen: (b: boolean) => void;
   landing: boolean; setLanding: (b: boolean) => void; sheetPlus: boolean; setSheetPlus: (b: boolean) => void; findFree: (min: number) => void; dreamCreate: boolean; setDreamCreate: (b: boolean) => void; dreamTab: DreamTab; openDream: (tab?: DreamTab) => void; setDreamTab: (t: DreamTab) => void; trailerOpen: boolean; setTrailer: (b: boolean, start?: number) => void; trailerStart: number;
@@ -121,6 +121,13 @@ export interface AppState {
   setProposal: (p: Proposal | null, label?: string) => void; toggleChange: (i: number) => void; applyProposal: () => void; setPreview: (p: Record<string, Moment | null> | null) => void;
   addLink: (from: string, to: string, minGap?: number, tight?: boolean) => void; removeLink: (id: string) => void; updateLink: (id: string, patch: Partial<Link>) => void;
   upsertPerson: (p: Person) => void; removePerson: (id: string) => void;
+  /**
+   * Les liens entre personnes. `Person.rel` portait déjà les données ; aucune
+   * action ne permettait de les écrire. Ces deux actions sont réversibles et
+   * symétriques là où le sens l'exige (un parent est aussi un enfant).
+   */
+  addRel: (from: string, to: string, label: string, o?: { private?: boolean; mirror?: string | null }) => void;
+  removeRel: (from: string, to: string, label: string, o?: { mirror?: string | null }) => void;
   setSettings: (patch: Partial<Settings>) => void; setRing: (id: RingId, patch: { on?: boolean }) => void; moveRing: (id: RingId, dir: -1 | 1) => void; setSpaces: (s: Space[]) => void;
   setHorsLoge: (b: boolean) => void; setArt: (b: boolean) => void; setTimelineOpen: (b: boolean) => void; setCmd: (s: string) => void;
   toast: (msg: string, o?: { essential?: boolean; action?: Toast['action'] }) => void; dismissToast: (id: string) => void;
@@ -257,10 +264,11 @@ export const useApp = create<AppState>((set, get) => {
     closeWorld() { set({ worldOpen: false, worldJump: null }); },
     share: null, startShare: (codes, ms) => startShareImpl(codes, ms), stopShare: (silent) => stopShareImpl(silent),
     setCastId(id) { get().setSettings({ castId: id }); void get().syncSpaces(); },
-    foreverSim: null, foreverTab: 'memories', foreverFocus: null, replayOpen: false,
+    foreverSim: null, foreverTab: 'memories', foreverFocus: null, replayOpen: false, constellationOpen: false,
     setForeverSim: (t) => set({ foreverSim: t }), setForeverTab: (t) => set({ foreverTab: t }),
     openForever(tab, focus) { set((s) => ({ panel: 'forever', foreverTab: tab ?? s.foreverTab, foreverFocus: focus ?? null, selected: null, draft: null, proposal: null, film: false, worldOpen: false, horsLoge: false, landing: false, trailerOpen: false })); },
     setReplay: (b) => set({ replayOpen: b, ...(b ? { film: false, worldOpen: false, horsLoge: false, soundLive: false, trailerOpen: false, panel: null } : {}) }),
+    setConstellation: (b) => set({ constellationOpen: b, ...(b ? { film: false, worldOpen: false, horsLoge: false, soundLive: false, trailerOpen: false, panel: null } : {}) }),
     updateForever(fn) { const s = get(); get().setSettings({ forever: fn(foreverOf(s.settings)) }); },
     ensureForever() {
       const s = get(); const W = s.settings.wedding; let f = s.settings.forever; const demoOn = !!W && W.isDemo !== false && hasDemoProgramme(s.data.moments);
@@ -547,6 +555,35 @@ export const useApp = create<AppState>((set, get) => {
     updateLink(id, patch) { get().commit('Modifier une dépendance', (d) => (d.links[id] ? { ...d, links: { ...d.links, [id]: { ...d.links[id], ...patch } } } : d)); },
 
     upsertPerson(p) { get().commit(`Personne : ${p.name}`, (d) => ({ ...d, people: { ...d.people, [p.id]: p } })); },
+    addRel(from, to, label, o) {
+      const d0 = get().data; const a = d0.people[from], b = d0.people[to];
+      if (!a || !b || from === to) return;
+      get().commit(`Lien : ${a.name} — ${b.name}`, (d) => {
+        const people = { ...d.people };
+        const add = (id: string, other: string, lab: string) => {
+          const p = people[id]; if (!p) return;
+          if ((p.rel || []).some((r) => r.to === other && r.label === lab)) return;
+          people[id] = { ...p, rel: [...(p.rel || []), { id: uid(), to: other, label: lab, private: o?.private || undefined }] };
+        };
+        add(from, to, label);
+        if (o?.mirror) add(to, from, o.mirror);
+        return { ...d, people };
+      });
+    },
+    removeRel(from, to, label, o) {
+      const d0 = get().data; const a = d0.people[from], b = d0.people[to];
+      if (!a || !b) return;
+      get().commit(`Lien retiré : ${a.name} — ${b.name}`, (d) => {
+        const people = { ...d.people };
+        const drop = (id: string, other: string, lab: string) => {
+          const p = people[id]; if (!p) return;
+          people[id] = { ...p, rel: (p.rel || []).filter((r) => !(r.to === other && r.label === lab)) };
+        };
+        drop(from, to, label);
+        if (o?.mirror) drop(to, from, o.mirror);
+        return { ...d, people };
+      });
+    },
     removePerson(id) {
       get().commit('Retirer une personne', (d) => {
         const people = { ...d.people }; delete people[id];
