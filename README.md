@@ -97,6 +97,6 @@ Les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY restent vides en prép
 
 Le Worker minimal renvoie un JSON 404 pour /api et /api/*. Les fichiers api/*.js au format Vercel/Netlify ne sont pas encore portés. Le reste est servi depuis dist, avec repli SPA. public/_headers et public/robots.txt sont conservés ; robots.txt ne protège pas l'accès.
 
-Protéger l'URL workers.dev avec Cloudflare Access avant exposition publique ; aucune modification du domaine principal ou des anciens projets. Supabase reste le backend cible, avec RLS et tests d'isolation obligatoires avant les inscriptions.
+La préproduction est protégée par HTTP Basic sur HTTPS, sans activation Zero Trust. Toutes les requêtes passent par le Worker ; sans secrets ou identifiants valides, le serveur répond 401. Créer PREPROD_USER et PREPROD_PASS comme secrets d'exécution dans Cloudflare (jamais dans Git ni VITE_*). Utiliser un mot de passe aléatoire long. Ne pas partager de données personnelles réelles ; le service worker et le stockage local peuvent conserver des copies après accès autorisé. Aucune modification du domaine principal ou des anciens projets. Supabase reste le backend cible, avec RLS et tests d'isolation obligatoires avant les inscriptions.
 
 Voir [la transmission infrastructure](_TRAVAIL/CLOUDFLARE-WORKERS.md) pour les vérifications, limites et étapes manuelles.
