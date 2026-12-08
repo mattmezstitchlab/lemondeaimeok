@@ -19,7 +19,8 @@ const { w, wait, qa, txt, click, check, done } = boot();
   check(`les ${panels.length} panneaux s’ouvrent`, open === panels.length);
 
   w.__store.getState().openDream('minisite'); await wait(900);
-  check('le mini-site des mariés s’ouvre', txt().length > 250);
+  const tabs = qa('[role="tab"]').map(b => b.textContent.trim());
+  check('le mini-site des mariés s’ouvre avec les trois onglets utiles, sans affiche ni bande-annonce', txt().length > 250 && tabs.includes('Mon mariage') && tabs.includes('Compte à rebours') && tabs.includes('Mini-site') && !tabs.includes('Affiche') && !qa('button').some(b => /bande-annonce/i.test(b.textContent)));
   w.__store.getState().setDreamTab('lobby'); w.__store.getState().setPanel(null); await wait(400);
   w.__store.setState({ worldOpen: true }); await wait(1400);
   check('le salon (WorldScreen) s’ouvre', txt().length > 300);

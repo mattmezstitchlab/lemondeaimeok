@@ -16,7 +16,7 @@ import { cuesOf, fmtDur } from '../lib/soundtrack';
 import { dayLength, dayStart, dayStartPlus, fmtDay, fmtLong, fmtShort, fmtTime } from '../lib/tz';
 import { uid, type DreamPoster, type Milestone } from '../lib/types';
 
-const TABS = [['lobby', 'Salon'], ['poster', 'Affiche'], ['countdown', 'Compte à rebours'], ['minisite', 'Mini-site']] as const;
+const TABS = [['lobby', 'Mon mariage'], ['countdown', 'Compte à rebours'], ['minisite', 'Mini-site']] as const;
 const hero = { backgroundImage: 'url(/dream/floral.jpg)', backgroundSize: 'cover', backgroundPosition: 'center' } as const;
 
 function Section({ light, children, id, className = '' }: { light?: boolean; children: React.ReactNode; id?: string; className?: string }) {
@@ -79,7 +79,7 @@ function Lobby({ go }: { go: (t: 'poster' | 'countdown' | 'minisite') => void })
   const tracks = W.music?.tracks || []; const cues = cuesOf(data.moments).filter((m) => m.universe === 'wedding'); const lines = budgetLines(data); const bt = budgetTotals(lines, W.budget);
   const sunDay = dayTimes(d0, dayLength(d0, st.tz), loc.lat, loc.lng); const T = (x: number | null) => (x ? fmtTime(x, st.tz, st.hour12) : '—');
   const toDest = (g: string) => { if (g === 'people' || g === 'map' || g === 'budget' || g === 'soundtrack' || g === 'timeline' || g === 'conflicts') A().setPanel(g as 'people'); else if (g === 'assistant') document.getElementById('lma-companion')?.scrollIntoView({ behavior: 'smooth' }); else go(g as 'poster'); };
-  const days = cd.past ? null : cd.totalDays; const chapters = chaptersOf(data, W, st, dream);
+  const days = cd.past ? null : cd.totalDays;
   return (
     <div>
       <section className="relative w-full overflow-hidden text-white" style={{ minHeight: 'min(100vh, 64rem)', background: '#1a0f0a' }} aria-label="Votre mariage">
@@ -91,10 +91,6 @@ function Lobby({ go }: { go: (t: 'poster' | 'countdown' | 'minisite') => void })
               <div className="text-[0.76rem] sm:text-[0.82rem] tracking-[.34em] uppercase opacity-90">{real ? 'Votre monde' : 'Démonstration · Camille & Gabriel'}</div>
               <h1 className="leading-[1] sm:leading-[.98]" style={{ fontSize: 'clamp(2.6rem, 6.2vw, 5.6rem)', fontWeight: 300, letterSpacing: '-.03em', textShadow: '0 4px 50px rgba(0,0,0,.45)' }}>{poster.names[0]} <span style={{ fontWeight: 200, opacity: 0.85 }}>&</span> {poster.names[1]}</h1>
               <div className="text-[1.1rem] sm:text-[1.5rem] leading-snug" style={{ textShadow: '0 2px 24px rgba(0,0,0,.5)' }}>{[poster.dateText, poster.placeText].filter(Boolean).join(' · ')}{days != null && <span className="lg:hidden opacity-85"> · J−{days}</span>}</div>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <button className="rounded-full px-6 py-3.5 text-[1rem] font-semibold inline-flex items-center gap-2.5" style={{ background: '#fff', color: '#17151f' }} onClick={() => A().setTrailer(true)}><Play size={16} fill="currentColor" />Lancer la bande-annonce</button>
-                <button className="rounded-full px-6 py-3.5 text-[1rem] font-medium" style={{ background: 'rgba(0,0,0,.45)', boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,.7)' }} onClick={() => document.getElementById('lma-chapters')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Explorer les chapitres</button>
-              </div>
               <div className="flex flex-wrap gap-2 pt-3 max-w-full">
                 <button className="btn-solid !px-4 !py-2.5 text-sm shrink-0" onClick={() => { A().setPanel(null); A().setDraft(null); A().setUniverse('wedding'); useApp.setState({ focus: W.date, follow: false, zoomTarget: 3 }); }}>Poser un moment</button>
                 <button className="btn-ghost !px-4 !py-2.5 text-sm shrink-0" onClick={() => A().setPanel('people')}>Invités & prestataires</button>
@@ -106,14 +102,13 @@ function Lobby({ go }: { go: (t: 'poster' | 'countdown' | 'minisite') => void })
             </div>
             <JourJRing cd={cd} days={days} />
           </div>
-          <Chapters chapters={chapters} demoImages={!real} />
         </div>
       </section>
 
       <Section light id="lma-after">
         <H2 k="Le compte à rebours">{!dream.dateKnown ? 'La date reste à choisir.' : cd.past ? <>Ensemble depuis <b style={{ fontWeight: 600 }}>{togetherText(together(W.date, now, st.tz))}</b>.</> : days === 0 ? 'C’est aujourd’hui.' : <>Plus que <b style={{ fontWeight: 600 }}>{days}</b> jour{(days as number) > 1 ? 's' : ''}.</>}</H2>
         {dream.dateKnown && <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-5 max-w-3xl">{([['Années', cd.years], ['Mois', cd.months], ['Jours', cd.days], ['Heures', cd.hours], ['Minutes', cd.minutes], ['Secondes', cd.seconds]] as const).map(([l, v]) => <div key={l}><div className="serif tabular-nums leading-none" style={{ fontSize: 'clamp(2.4rem, 7vw, 3.8rem)' }}>{pad2(v)}</div><div className="text-[0.78rem] tracking-[.2em] uppercase mt-1.5 opacity-60">{l}</div></div>)}</div>}
-        <div className="flex flex-wrap gap-3 mt-9"><button className="btn-solid !px-6 !py-3.5 inline-flex items-center gap-2" onClick={() => A().setTrailer(true)}><Film size={17} />Voir la bande-annonce</button><button className="btn-ghost !px-6 !py-3.5 inline-flex items-center gap-2" onClick={() => A().setFilm(true)}><Play size={16} />Découvrir votre journée</button><button className="btn-ghost !px-6 !py-3.5" onClick={() => go('countdown')}>Compte à rebours</button></div>
+        <div className="flex flex-wrap gap-3 mt-9"><button className="btn-ghost !px-6 !py-3.5" onClick={() => go('countdown')}>Compte à rebours</button></div>
       </Section>
 
       <section className="relative overflow-hidden" style={{ ...DARKV, height: 'min(76vh, 40rem)' }} aria-label="Votre paysage vivant">
@@ -163,8 +158,8 @@ function Lobby({ go }: { go: (t: 'poster' | 'countdown' | 'minisite') => void })
 
       <Section light>
         <H2 k="Partager">Votre univers, vos proches.</H2>
-        <p className="text-[1.1rem] max-w-xl" style={{ color: 'var(--dim)' }}>{dream.mini.code && dream.mini.mode !== 'private' ? `Votre mini-site est en ligne (${dream.mini.mode === 'guest' ? 'sur invitation' : 'public'}).` : 'Créez un mini-site sécurisé : vous choisissez précisément ce qu’il montre.'}</p>
-        <div className="flex flex-wrap gap-3 mt-7"><button className="btn-solid !px-6 !py-3.5 inline-flex items-center gap-2" onClick={() => go('minisite')}><Share2 size={16} />Mini-site</button><button className="btn-ghost !px-6 !py-3.5" onClick={() => go('poster')}>Personnaliser l’affiche</button></div>
+        <p className="text-[1.1rem] max-w-xl" style={{ color: 'var(--dim)' }}>{dream.mini.code && dream.mini.mode !== 'private' ? `Votre mini-site est en ligne (${dream.mini.mode === 'guest' ? 'sur invitation' : 'public'}).` : 'Préparez votre mini-site et choisissez les informations à partager.'}</p>
+        <div className="flex flex-wrap gap-3 mt-7"><button className="btn-solid !px-6 !py-3.5 inline-flex items-center gap-2" onClick={() => go('minisite')}><Share2 size={16} />Mini-site</button></div>
         <div className="mt-16 pt-8 text-[0.9rem] space-y-3" style={{ borderTop: '1px solid var(--faint)', color: 'var(--dim)' }}>
           <p className="serif italic text-[1.5rem]" style={{ color: 'var(--fg)' }}>Ce n’est pas simplement un mariage que vous préparez. C’est votre histoire qui prend vie.</p>
           {real ? <button className="underline underline-offset-4" onClick={() => { if (confirm('Supprimer définitivement votre monde (moments, personnes, lieux, musiques, affiche) ?')) A().deleteWorld(); }}>Supprimer ce monde</button> : <button className="underline underline-offset-4" onClick={() => A().setDreamCreate(true)}>Créer mon propre mariage (remplace la démonstration)</button>}
@@ -251,8 +246,8 @@ function CountdownTab() {
         <div className="relative mx-auto px-5 sm:px-10 pt-[8rem] pb-16 flex flex-col justify-end" style={{ maxWidth: 1180, minHeight: 'min(94vh, 58rem)' }}>
           <div className="text-[0.78rem] tracking-[.4em] uppercase opacity-85 mb-3">{dream.dateKnown ? (cd.past ? 'Depuis votre mariage' : 'Avant votre mariage') : 'Compte à rebours'}</div>
           {dream.dateKnown ? <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-4 gap-y-6">{units.map(([l, v]) => <div key={l}><div className="serif tabular-nums leading-none" style={{ fontSize: 'clamp(3rem, 10vw, 6.4rem)', fontWeight: 300, textShadow: '0 4px 40px rgba(0,0,0,.35)' }}>{pad2(v)}</div><div className="text-[0.78rem] tracking-[.22em] uppercase mt-2 opacity-85">{l}</div></div>)}</div>
-            : <div className="space-y-4 max-w-md"><h2 className="serif" style={{ fontSize: 'clamp(2.4rem, 7vw, 4rem)', fontWeight: 400 }}>Choisissez une date.</h2><p className="text-[1.05rem] opacity-90">Le compte à rebours, l’affiche et les étapes s’adaptent dès que vous la connaissez.</p><div className="flex gap-2"><input type="date" className="field" style={{ colorScheme: 'dark' }} value={nd} onChange={(e) => setNd(e.target.value)} aria-label="Date du mariage" /><button className="btn-solid" onClick={() => { if (!nd) return; const [y, m, d] = nd.split('-').map(Number); const old = dayStart(W.date, st.tz); const ts = Date.UTC(y, m - 1, d, 12); const delta = ts - Date.UTC(parts0(old, st.tz).y, parts0(old, st.tz).m - 1, parts0(old, st.tz).d, 12); A().commit('Date du mariage', (dd) => ({ ...dd, moments: Object.fromEntries(Object.entries(dd.moments).map(([k, mm]) => [k, mm.universe === 'wedding' && !mm.isDemo ? { ...mm, start: mm.start + delta, end: mm.end + delta } : mm])) })); A().setSettings({ wedding: { ...W, date: W.date + delta, dream: { ...dream, dateKnown: true, poster: { ...dream.poster, dateText: undefined } } } }); setNd(''); }}>Enregistrer</button></div></div>}
-          <div className="flex flex-wrap gap-3 mt-10"><button className="btn-solid !px-6 !py-3.5 inline-flex items-center gap-2" onClick={() => setFull(true)}><Maximize2 size={16} />Paysage plein écran</button><button className="btn-ghost !px-6 !py-3.5" onClick={() => A().setTrailer(true)}>Bande-annonce</button></div>
+            : <div className="space-y-4 max-w-md"><h2 className="serif" style={{ fontSize: 'clamp(2.4rem, 7vw, 4rem)', fontWeight: 400 }}>Choisissez une date.</h2><p className="text-[1.05rem] opacity-90">Le compte à rebours et les étapes s’adaptent dès que vous la connaissez.</p><div className="flex gap-2"><input type="date" className="field" style={{ colorScheme: 'dark' }} value={nd} onChange={(e) => setNd(e.target.value)} aria-label="Date du mariage" /><button className="btn-solid" onClick={() => { if (!nd) return; const [y, m, d] = nd.split('-').map(Number); const old = dayStart(W.date, st.tz); const ts = Date.UTC(y, m - 1, d, 12); const delta = ts - Date.UTC(parts0(old, st.tz).y, parts0(old, st.tz).m - 1, parts0(old, st.tz).d, 12); A().commit('Date du mariage', (dd) => ({ ...dd, moments: Object.fromEntries(Object.entries(dd.moments).map(([k, mm]) => [k, mm.universe === 'wedding' && !mm.isDemo ? { ...mm, start: mm.start + delta, end: mm.end + delta } : mm])) })); A().setSettings({ wedding: { ...W, date: W.date + delta, dream: { ...dream, dateKnown: true, poster: { ...dream.poster, dateText: undefined } } } }); setNd(''); }}>Enregistrer</button></div></div>}
+          <div className="flex flex-wrap gap-3 mt-10"><button className="btn-solid !px-6 !py-3.5 inline-flex items-center gap-2" onClick={() => setFull(true)}><Maximize2 size={16} />Paysage plein écran</button></div>
           <p className="text-[0.82rem] opacity-80 mt-6 max-w-lg">Le paysage suit l’heure réelle de {loc.name || 'votre lieu'} (soleil et lune calculés). Aucune notification : ce compte à rebours ne vous dérange jamais.</p>
         </div>
       </section>
@@ -278,7 +273,7 @@ import { parts as parts0 } from '../lib/tz';
 
 /* ================================================================ PAGE */
 export default function DreamPage() {
-  const A = useApp.getState; const tab = useApp((s) => s.dreamTab); const { W } = useDream(); const ref = useRef<HTMLDivElement>(null);
+  const A = useApp.getState; const storedTab = useApp((s) => s.dreamTab); const tab = storedTab === 'poster' ? 'lobby' : storedTab; const { W } = useDream(); const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.scrollTo({ top: 0 }); }, [tab]);
   const setTab = (t: 'lobby' | 'poster' | 'countdown' | 'minisite') => A().setDreamTab(t);
   return (
@@ -286,14 +281,14 @@ export default function DreamPage() {
       {!W ? (
         <div className="relative min-h-full flex flex-col items-center justify-center text-center px-5 gap-6" style={hero}>
           <div className="absolute inset-0" style={{ background: 'linear-gradient(rgba(24,10,18,.55), rgba(24,10,18,.75))' }} />
-          <div className="relative space-y-6"><div className="text-[0.78rem] tracking-[.5em] uppercase opacity-85">Le Monde Aime</div><h1 className="serif leading-[1.04]" style={{ fontSize: 'clamp(2.6rem, 9vw, 5rem)', fontWeight: 400 }}>Votre salon vous attend.</h1><p className="text-[1.1rem] max-w-md mx-auto opacity-90">Imaginez votre mariage en quatre informations : votre salon, votre affiche et votre bande-annonce se créent aussitôt.</p>
+          <div className="relative space-y-6"><div className="text-[0.78rem] tracking-[.5em] uppercase opacity-85">Le Monde Aime</div><h1 className="serif leading-[1.04]" style={{ fontSize: 'clamp(2.6rem, 9vw, 5rem)', fontWeight: 400 }}>Votre mariage vous attend.</h1><p className="text-[1.1rem] max-w-md mx-auto opacity-90">Renseignez les premières informations de votre mariage pour organiser vos moments et préparer votre mini-site.</p>
             <div className="flex flex-wrap gap-3 justify-center"><button className="rounded-full px-8 py-3.5 text-[1.05rem] font-semibold" style={{ background: '#fff', color: '#2a1520' }} onClick={() => A().setDreamCreate(true)}>Imaginez votre mariage</button><button className="btn-ghost !px-7 !py-3.5" onClick={() => { A().setUniverse('wedding'); A().openDream('lobby'); }}>Voir la démonstration</button></div></div>
         </div>
       ) : <>
         <div className="sticky top-[4.5rem] sm:top-[5.4rem] z-30 flex justify-center px-3 pointer-events-none"><div className="glass rounded-full p-1 flex gap-0.5 overflow-x-auto no-scrollbar pointer-events-auto max-w-full" role="tablist" aria-label="Votre univers" style={{ background: 'rgba(14,10,28,.55)' }}>
           {TABS.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="relative shrink-0 px-4 py-2 rounded-full text-[0.9rem] font-medium whitespace-nowrap" style={{ color: tab === id ? '#0d0a1a' : '#fff' }}>{tab === id && <motion.span layoutId="dream-tab" className="absolute inset-0 rounded-full" style={{ background: '#fff' }} transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}<span className="relative">{l}</span></button>)}
-          <button onClick={() => A().setTrailer(true)} className="shrink-0 px-4 py-2 rounded-full text-[0.9rem] font-medium inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color: '#fff' }}><Film size={14} />Bande-annonce</button></div></div>
-        <div style={{ marginTop: '-3.1rem' }}>{tab === 'lobby' && <Lobby go={setTab} />}{tab === 'poster' && <div className="pt-12"><PosterTab /></div>}{tab === 'countdown' && <CountdownTab />}{tab === 'minisite' && <div className="pt-12"><DreamSite /></div>}</div>
+          </div></div>
+        <div style={{ marginTop: '-3.1rem' }}>{tab === 'lobby' && <Lobby go={setTab} />}{tab === 'countdown' && <CountdownTab />}{tab === 'minisite' && <div className="pt-12"><DreamSite /></div>}</div>
       </>}
     </motion.div>
   );

@@ -13,7 +13,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  Aperture, BookOpen, CalendarHeart, CloudSun, Compass, Crosshair, Film, GitBranch, History, Image as ImageIcon,
+  BookOpen, CalendarHeart, CloudSun, Compass, Crosshair, GitBranch, History, Image as ImageIcon,
   Layers, Map as MapIcon, Music2, Radio, Settings2, Share2, ShieldAlert, Sparkles, TriangleAlert, Users, Wallet, CalendarClock, Clapperboard,
 } from 'lucide-react';
 import { useApp, type Panel } from './store';
@@ -88,16 +88,6 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('map'),
     },
     {
-      id: 'film', label: 'Vivre notre mariage', hint: 'La journée vue comme un film, rôle par rôle.',
-      icon: Film, keep: (u) => u.wedding && u.hasWedding,
-      run: () => { close(); A().setFilm(true); },
-    },
-    {
-      id: 'trailer', label: 'Bande-annonce', hint: 'Votre mariage en chapitres.',
-      icon: Aperture, keep: (u) => u.wedding && u.hasWedding,
-      run: () => { close(); A().setTrailer(true); },
-    },
-    {
       id: 'live', label: 'Mode LIVE', hint: 'DJ et musiciens, en direct.',
       icon: Radio, keep: (u) => u.wedding && u.hasWedding,
       run: () => { close(); A().setSoundLive(true, null); },
@@ -156,7 +146,7 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('scenarios'),
     },
     {
-      id: 'salon', label: 'Salon', hint: 'LE MONDE AIME : affiche, compte à rebours, mini-site.',
+      id: 'salon', label: 'Mon mariage', hint: 'Programme, préparatifs, compte à rebours et mini-site.',
       icon: Sparkles, keep: (u) => u.wedding,
       run: () => A().openDream('lobby'),
     },

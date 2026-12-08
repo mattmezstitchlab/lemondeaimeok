@@ -143,7 +143,7 @@ function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeE
     ? [
       { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'carte', 'conflits', 'risques'].includes(e.id)) },
       { label: 'Les autres', items: list.filter((e) => ['personnes', 'lieux'].includes(e.id)) },
-      { label: 'Leur temps', items: list.filter((e) => ['film', 'trailer', 'live', 'jourj'].includes(e.id)) },
+      { label: 'Leur temps', items: list.filter((e) => ['live', 'jourj'].includes(e.id)) },
     ]
     : [
       { label: 'Ce que je vis', items: list.filter((e) => ['anneaux', 'soundtrack', 'budget', 'scenarios', 'salon'].includes(e.id)) },
