@@ -51,7 +51,7 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
 
   const ai: AimeEntry[] = [
     {
-      id: 'ciel', label: 'Ciel & temps', hint: 'La lumière réelle, la météo, les phases du jour.',
+      id: 'ciel', label: 'Programme & ciel', hint: 'Moments de la journée, lumière et météo.',
       icon: CloudSun, keep: () => true,
       run: () => A().setPanel('sky'),
     },
@@ -110,9 +110,9 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       run: () => A().setPanel('scenarios'),
     },
     {
-      id: 'salon', label: 'Mon mariage', hint: 'Programme, préparatifs, compte à rebours et mini-site.',
+      id: 'salon', label: 'Mini-site', hint: 'Modifier votre faire-part, les informations et le partage.',
       icon: Sparkles, keep: (u) => u.wedding,
-      run: () => A().openDream('lobby'),
+      run: () => A().openDream('minisite'),
     },
     {
       id: 'espaces', label: 'Espaces partagés', hint: 'Le temps partagé avec d’autres.',
