@@ -157,6 +157,22 @@ l'archive et la page écrivaient « Le livre ne contient pas encore de chapitre 
 
 ---
 
+## 8 bis. Lire une empreinte — ce que le code ne peut pas prouver
+
+Une empreinte n'est pas une signature. Elle dit seulement si deux versions du
+programme **disent la même chose**. Trois réponses, jamais confondues :
+
+| Réponse | Sens |
+|---|---|
+| *Même programme* | la fiche correspond à ce que contient AIME aujourd'hui |
+| *Programme changé* | un horaire, un lieu, un état ou un vécu a bougé depuis l'impression |
+| *Rien à comparer* | empreinte illisible, ou aucun mariage actif |
+
+Prouvé : empreinte imprimée `GJBYHP` → « même programme » ; ajout d'un moment →
+« programme changé ». La composition est stable (même programme ⇒ même code).
+
+---
+
 ## 9. Tableau de bord des mécanismes orphelins
 
 | Mécanisme | Appelants avant | Après | Ce qu'il produit maintenant |
@@ -164,6 +180,7 @@ l'archive et la page écrivaient « Le livre ne contient pas encore de chapitre 
 | `Person.rel` / `edgesOf` / `layout` | 0 interface | fiche + constellation | liens lisibles et modifiables |
 | `lifeBounds` | 0 | constellation | étendue réelle des vies |
 | `printBook` / fiche | 0 | Jour J → info | fiche A4 imprimable avec empreinte |
+| lecture d'empreinte | — | FOREVER → Conserver | la fiche dit si elle est encore vraie |
 | `buildArchive` | 0 | FOREVER → Conserver | dossier autonome réimportable |
 | `chaptersOrdered` (livre) | 0 producteur | `composeBook` | chapitres remplis par les souvenirs |
 | `replayOpen` / `setReplay` | 0 | entrée AIME | film sur les heures réelles |
@@ -181,8 +198,9 @@ l'archive et la page écrivaient « Le livre ne contient pas encore de chapitre 
   et l'archive couvrent le besoin. Le code mort n'a pas été supprimé (règle : ne rien retirer).
 - **Backend** : rien n'est synchronisé. Partages, transmissions, mini-site, envoi de médias :
   réponse 501 explicite, comme avant. Aucune de ces fonctions n'est présentée comme active.
-- **Fiche réimportable** : l'archive contient la fiche et l'empreinte, mais **aucun lecteur
-  d'empreinte** n'est proposé dans l'application. Annoncé comme piste, pas comme fait.
+- **Fiche actualisée** : ~~aucun lecteur d'empreinte~~ → fait (voir § 8 bis). L'archive
+  contient la fiche et son empreinte ; l'onglet « Conserver » lit une empreinte et dit si
+  le programme a changé depuis l'impression.
 
 ---
 
