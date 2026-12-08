@@ -33,8 +33,8 @@ export default function DreamCreate() {
       setBusy(true); const urls: [string | undefined, string | undefined] = [undefined, undefined];
       try { for (const i of [0, 1] as const) { const f = files[i]; if (f) urls[i] = await localPortrait(f); } } catch (er) { setErr((er as Error).message); setBusy(false); return; }
       A().createWorld({ names: [n1, n2], date: ts, place: place.trim(), portraits: urls });
-      setReveal({ names: [n1, n2], date: ts ? fmtLong(ts, st.tz) : 'Date à définir', place: place.trim() }); setBusy(false);
-      t.current = setTimeout(() => { A().setDreamCreate(false); A().setLanding(true); }, 100);
+      setBusy(false);
+      A().setDreamCreate(false); A().setLanding(true);
     })();
   };
   const skip = () => { clearTimeout(t.current); A().setDreamCreate(false); A().setLanding(true); };
