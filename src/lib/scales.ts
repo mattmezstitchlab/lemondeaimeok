@@ -30,7 +30,7 @@ export function getSpan(scale: number, focus: number, tz: string, ws: 0 | 1, h12
     start = zoned(p.y, p.m, p.d, p.h, 0, 0, tz); end = start + 3600000;
     for (let i = 0; i < 60; i++) ticks.push({ t: start + i * 60000, kind: i % 15 === 0 ? 'major' : i % 5 === 0 ? 'mid' : 'minor', label: i % 5 === 0 ? p2(i) : undefined });
     for (let i = 0; i < 12; i++) segs.push({ start: start + i * 300000, end: start + i * 300000 + 300000, label: '' });
-    title = `${p2(p.h)} h`; subtitle = short(start, tz, { weekday: 'long', day: 'numeric', month: 'long' });
+    title = short(start, tz, { weekday: 'long', day: 'numeric', month: 'long' }); subtitle = `${p2(p.h)} h`;
   } else if (scale === 3) {
     start = dayStart(focus, tz); end = dayStartPlus(focus, 1, tz);
     for (let t = start; t < end; t += 900000) {

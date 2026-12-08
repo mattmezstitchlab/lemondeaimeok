@@ -24,10 +24,11 @@ import Vignette, { type Action as VignetteAction } from './Vignette';
 import Scene from './Scene';
 import { setVignette } from './vignetteDriver';
 import Planche from './design/Planche';
+import CadranComparatif from './Cadran';
 
 const CLE_VERDICTS = 'aime:galerie:verdicts';
 const CLE_NOTE = 'aime:galerie:note:';
-type Onglet = 'inventaire' | 'examen' | 'design' | 'diagnostic';
+type Onglet = 'inventaire' | 'examen' | 'cadran' | 'design' | 'diagnostic';
 
 function lireVerdicts(): Record<string, Verdict> {
   try { return JSON.parse(localStorage.getItem(CLE_VERDICTS) || '{}') as Record<string, Verdict>; } catch { return {}; }
@@ -137,11 +138,11 @@ export default function Galerie() {
             <h1 className="serif text-[1.15rem] sm:text-[1.35rem] leading-tight">Atelier de finalisation</h1>
           </div>
           <div className="flex items-center gap-1.5 ml-auto">
-            {(['inventaire', 'examen', 'design', 'diagnostic'] as Onglet[]).map((o) => (
+            {(['inventaire', 'examen', 'cadran', 'design', 'diagnostic'] as Onglet[]).map((o) => (
               <button key={o} onClick={() => { setOnglet(o); if (o !== 'examen') setFocusId(null); }}
                 className="chip !px-3.5 !py-2" aria-pressed={onglet === o}
                 style={onglet === o ? { background: 'var(--fg)', color: 'var(--ink)', borderColor: 'transparent' } : undefined}>
-                {o === 'inventaire' ? `Inventaire · ${canon.length}` : o === 'examen' ? 'Examen' : o === 'design' ? 'Design System' : 'Diagnostic'}
+                {o === 'inventaire' ? `Inventaire · ${canon.length}` : o === 'examen' ? 'Examen' : o === 'cadran' ? 'Cadran · mission 01' : o === 'design' ? 'Design System' : 'Diagnostic'}
               </button>
             ))}
             <button className="chip !px-3.5 !py-2" onClick={fermerEtRendre} title="Rendre le monde réel et revenir à l’application">Quitter</button>
@@ -192,6 +193,7 @@ export default function Galerie() {
           choisir={(id) => setFocusId(id)} surcouche={surcouche} setSurcouche={(s) => { setSurcouche(s); ecrireSurcouche(s); }} actions={actions} />
       )}
 
+      {pret && onglet === 'cadran' && <CadranComparatif />}
       {pret && onglet === 'design' && <Planche />}
 
       {pret && onglet === 'diagnostic' && (

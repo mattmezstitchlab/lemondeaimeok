@@ -9,12 +9,15 @@ import { dayLength, dayStart, dur, fmt, fmtTime, parts, zoned } from '../lib/tz'
 import { useNow } from '../lib/hooks';
 import type { Data, Moment, Person, RingId, Settings } from '../lib/types';
 import { newMoment } from '../lib/types';
-import { dayExtras } from '../lib/calendars';
-import { moon } from '../lib/astro';
+
 import { t } from '../lib/i18n';
 import { ringMeta } from '../lib/defaults';
 import { WorldCenter } from './World';
 import { waveBars } from '../lib/soundtrack';
+import Center from './dial/Center';
+import Legende from './dial/Legende';
+import Selecteur from './dial/Selecteur';
+import Dimensions from './dial/Dimensions';
 
 interface Item { key: string; id: string; m: Moment; start: number; end: number; ring: RingId; lane: number; lanes: number; a0: number; a1: number; recurring: boolean; person?: Person; syn?: boolean; avatar?: { photo?: string; initial: string; color: string } }
 interface Override { key: string; start: number; end: number }
@@ -335,7 +338,7 @@ function HeatContent({ span, scale, p }: { span: Span; scale: number; p: CommonP
           <circle r={14} fill="transparent" />
           <path d={`M0 ${-R}L${R * 0.28} ${-R * 0.28}L${R} 0L${R * 0.28} ${R * 0.28}L0 ${R}L${-R * 0.28} ${R * 0.28}L${-R} 0L${-R * 0.28} ${-R * 0.28}Z`} fill="var(--fg)" stroke="var(--bg)" strokeWidth={1} filter="url(#glow)" pointerEvents="none" />
         </g>; })}
-      <text textAnchor="middle" y={-INNER + 40} fontSize={14} fill="var(--dim)" opacity={0.7} style={{ fontFamily: 'var(--font-sans)', letterSpacing: '.25em' }} pointerEvents="none">{scale === 6 ? 'SEMAINES' : scale === 7 ? 'SEMAINES' : 'MOIS'}</text>
+
     </g>
   );
 }
@@ -391,7 +394,7 @@ function LifeContent({ p }: { p: CommonProps }) {
           {s.rec ? <circle r={R} fill="var(--fg)" opacity={0.7} pointerEvents="none" /> : <path d={`M0 ${-R}L${R * 0.25} ${-R * 0.25}L${R} 0L${R * 0.25} ${R * 0.25}L0 ${R}L${-R * 0.25} ${R * 0.25}L${-R} 0L${-R * 0.25} ${-R * 0.25}Z`} fill={s.m.media.length ? 'var(--fg)' : 'var(--glow)'} filter="url(#glow)" pointerEvents="none" />}
         </g>; })}
       <circle cx={nowPos.x} cy={nowPos.y} r={5} fill="var(--accent)" stroke="var(--fg)" strokeWidth={1.5} className="pulse-now" pointerEvents="none" />
-      <text textAnchor="middle" y={-INNER + 26} fontSize={13} fill="var(--dim)" style={{ fontFamily: 'var(--font-sans)', letterSpacing: '.3em' }} pointerEvents="none">{th.id === 'monochrome' ? 'CONSTELLATIONS' : 'CONSTELLATIONS · 1 ANNEAU = 1 AN'}</text>
+
     </g>
   );
 }
@@ -429,51 +432,6 @@ function NowLayer({ boxes, span, scale, st }: { boxes: RingBox[]; span: Span; sc
         <circle cx={h2.x} cy={h2.y} r={4} fill="var(--fg)" />
       </g>}
     </g>
-  );
-}
-
-const moonName = (ts: number) => moon(ts + 12 * 36e5).name;
-function CenterClock({ size, scale, span, compact }: { size: number; scale: number; span: Span; compact: boolean }) {
-  const st = useApp((s) => s.settings);
-  const follow = useApp((s) => s.follow);
-  const selected = useApp((s) => s.selected);
-  const moment = useApp((s) => (s.selected ? s.preview?.[s.selected.id] ?? s.data.moments[s.selected.id] : null));
-  const goNow = useApp((s) => s.goNow); const select = useApp((s) => s.select);
-  const now = useNow(1000);
-  const p = parts(now, st.tz);
-  const tfont = Math.max(20, size * 0.068), small = Math.max(11, size * 0.022);
-  const box = (INNER - 10) * 2 * (size / 1000);
-  const wrap: React.CSSProperties = { position: 'absolute', left: (size - box) / 2, top: (size - box) / 2, width: box, height: box, borderRadius: '50%' };
-  if (moment && selected) {
-    const occStart = selected.occ || moment.start;
-    const d = moment.end - moment.start;
-    const left = occStart - now;
-    const status = now >= occStart + d ? 'terminé' : now >= occStart ? `en cours · ${dur(occStart + d - now)} restant` : `dans ${dur(left)}`;
-    return (
-      <button onClick={() => select(null)} aria-label="Quitter le moment" style={wrap} className="flex flex-col items-center justify-center text-center px-3 anim-fade focus-visible:outline-none">
-        <span className="serif italic leading-tight" style={{ fontSize: Math.max(13, size * 0.034), maxWidth: '92%', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{moment.title || 'Nouveau moment'}</span>
-        <span className="mt-1 tabular-nums" style={{ fontSize: small * 1.1, color: 'var(--dim)' }}>{fmtTime(occStart, st.tz, st.hour12)} – {fmtTime(occStart + d, st.tz, st.hour12)}</span>
-        {!compact && <span className="mt-0.5" style={{ fontSize: small, color: 'var(--glow)' }}>{status}</span>}
-      </button>
-    );
-  }
-  const WC = wedOn(st) ? st.wedding : undefined;
-  const date = fmt(now, st.tz, { weekday: 'long', day: 'numeric', month: 'long' });
-  const timeStr = fmtTime(now, st.tz, st.hour12);
-  const scaleName = SCALES[Math.round(scale)]?.label || '';
-  return (
-    <div style={wrap} className="flex flex-col items-center justify-center">
-      <button onClick={goNow} aria-label={t('Revenir au moment présent')} title={t('Revenir à maintenant')} className="flex flex-col items-center justify-center rounded-full w-full h-full focus-visible:outline-none" style={{ gap: Math.max(4, size * 0.012) }}>
-        <span className="tabular-nums leading-none flex items-baseline" style={{ fontSize: tfont * 1.12, fontWeight: 500, letterSpacing: '-.04em', fontFamily: 'var(--font-serif)' }}>
-          {timeStr}
-          {st.showSeconds && <span style={{ fontSize: tfont * 0.42, marginLeft: 4, color: 'var(--fg)', fontWeight: 400 }}>{String(p.s).padStart(2, '0')}</span>}
-        </span>
-        {st.showDate && <span className="capitalize" style={{ fontSize: small * 1.05, color: 'var(--dim)', letterSpacing: '.03em' }}>{date}</span>}
-        {scaleName && !compact && <span className="uppercase tracking-[.18em]" style={{ fontSize: small * 0.78, color: 'var(--glow)', opacity: 0.85, marginTop: 2 }}>{scaleName}</span>}
-        {!compact && (st.calSecondary || st.holidays) && <span className="text-center leading-tight" style={{ fontSize: small * 0.88, color: 'var(--dim)' }}>{dayExtras(now, st.tz, { calSecondary: st.calSecondary, holidays: st.holidays }).join(' · ')}</span>}
-        {st.moonOn && <span aria-label="Phase de la lune" title={moonName(now)} style={{ fontSize: small * 1.45, lineHeight: 1, color: 'var(--dim)' }}>☾</span>}
-      </button>
-    </div>
   );
 }
 
@@ -526,6 +484,7 @@ export default function Dial({ size }: { size: number }) {
   }, [eff.people, settings.spaces, universe]);
 
   const [override, setOverride] = useState<Override | null>(null);
+  const [picker, setPicker] = useState(false);
   const [range, setRange] = useState<{ start: number; end: number } | null>(null);
   const selKey = selected ? (selected.occ ? `${selected.id}@${selected.occ}` : selected.id) : draft ? draft.id : null;
   const common$: CommonProps = { eff, moments, settings, boxes, visPeople, nowQ, selRing, selKey, override, ghosts, common, compact };
@@ -738,23 +697,46 @@ export default function Dial({ size }: { size: number }) {
         {scaleR === 9 && <LifeYearLabels st={settings} nowQ={nowQ} />}
         {pinA != null && <g pointerEvents="none"><line x1={pt(INNER, pinA).x} y1={pt(INNER, pinA).y} x2={pt(446, pinA).x} y2={pt(446, pinA).y} stroke="var(--glow)" strokeWidth={1} strokeDasharray="2 4" /><circle cx={pt(446, pinA).x} cy={pt(446, pinA).y} r={6} fill="var(--glow)" /></g>}
         {range && (() => { const L = span.end - span.start; const a0 = ((range.start - span.start) / L) * 360, a1 = ((range.end - span.start) / L) * 360; return <g pointerEvents="none"><path d={wedge(INNER - 4, 442, a0, Math.max(a1, a0 + 0.8))} fill="var(--accent)" opacity={0.22} /><path d={arcD(compactBand(boxes), a0, Math.max(a1, a0 + 0.8))} stroke="var(--fg)" strokeWidth={10} fill="none" strokeLinecap="round" opacity={0.9} /></g>; })()}
-        {scaleR < 9 && <g className="ring-labels">{ringLabels.map((b) => {
-          const on = selRing === b.id; const full = on || b.t >= 44; const meta = ringMeta(b.id, !!WD);
-          if (!full) {
-            const gr = Math.max(9, Math.min(b.t / 2 + 2, compact ? 17 : 15)); const gs = (gr * 1.25) / 24;
-            return <g key={b.id} data-rl={b.id} role="button" tabIndex={0} aria-label={`${meta.label} : développer l’anneau`} transform={`translate(0 ${-b.r})`} style={{ cursor: 'pointer' }}>
-              <circle r={gr + 4} fill="transparent" /><circle r={gr} fill="var(--bg)" fillOpacity={0.7} stroke="var(--glass-b)" />
-              <g transform={`scale(${gs}) translate(-12 -12)`} fill="none" stroke="var(--fg)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none"><path d={GLYPH[b.id] || GLYPH.moments} /></g>
-            </g>;
-          }
-          const fs = compact ? 23 : 19; const txt = meta.label.toUpperCase(); const wd = txt.length * fs * 0.8 + 90;
-          return <g key={b.id} data-rl={b.id} role="button" tabIndex={0} aria-label={`${meta.label} : ${on ? 'réduire' : 'développer'} l’anneau`} transform={`translate(0 ${-b.r + b.t / 2 - 2 + (b.t > 40 ? -8 : 0)})`} opacity={on ? 1 : 0.85} style={{ cursor: 'pointer' }}>
-            <rect x={-wd / 2} y={-fs * 1.3} width={wd} height={fs * 2.6} rx={fs * 1.3} fill={on ? 'var(--accent)' : 'transparent'} fillOpacity={0.3} />
-            <g transform={`translate(${-wd / 2 + fs * 1.6} 0) scale(${fs / 24 * 2}) translate(-12 -12)`} fill="none" stroke="var(--fg)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none"><path d={GLYPH[b.id] || GLYPH.moments} /></g>
-            <text x={fs * 1.6} textAnchor="middle" dominantBaseline="central" fontSize={fs} fill="var(--fg)" pointerEvents="none" style={{ fontFamily: 'var(--font-sans)', letterSpacing: '.08em', fontWeight: 500 }}>{txt}</text>
+        {/* CADRAN — plus de tour d'icônes au-dessus du centre : les catégories
+            sont nommées une fois, au bord du disque, par <Legende>. Les anneaux
+            restent désignables directement dans le cercle (data-rl ci-dessous),
+            pour que le clic sur un anneau mette toujours son nom en avant. */}
+        {/* Chaque anneau est cliquable dans sa bande entière. C'est ce qui
+            permet de mettre une catégorie en avant sans lui donner un libellé
+            permanent au milieu du cadran. */}
+        {scaleR < 9 && <g className="ring-bands">{ringLabels.map((b) => {
+          const on = selRing === b.id; const meta = ringMeta(b.id, !!WD);
+          return <g key={b.id} data-rl={b.id} role="button" tabIndex={0}
+            aria-label={`${meta.label} : ${on ? 'réduire' : 'développer'} l’anneau`}
+            style={{ cursor: 'pointer' }}>
+            <path d={arcD(b.r, 0, 359.9)} fill="none" stroke="transparent"
+              strokeWidth={Math.max(b.t, 18)} pointerEvents="stroke" />
+            {on && <path d={arcD(b.r, 0, 359.9)} fill="none" stroke="var(--glow)" strokeOpacity={0.32}
+              strokeWidth={1.2} strokeDasharray="2 6" pointerEvents="none" />}
           </g>; })}</g>}
+        {/* Le centre fait partie du disque : il se met à l'échelle avec lui,
+            ne peut pas déborder, et se vérifie comme le reste de la figure. */}
+        {worldOn
+          ? <WorldCenter size={size} ts={effFocus} sim={Math.abs(effFocus - Date.now()) > 6 * 36e5} />
+          : <Center size={size} scale={scaleR} compact={compact} spanTitle={span.title} spanSub={span.subtitle}
+              pickerOpen={picker} onOpenPicker={() => setPicker((v) => !v)} />}
+        {/* La légende fait partie du disque : elle se met à l'échelle avec lui. */}
+        {!picker && (
+          <Legende boxes={boxes} sel={selRing} compact={compact} />
+        )}
+        {picker && scaleR < 9 && (
+          <Selecteur scale={zoom} onClose={() => setPicker(false)}
+            onPick={(z) => { A().setZoomTarget(z); setPicker(false); }} />
+        )}
       </svg>
-      {worldOn ? <WorldCenter size={size} ts={effFocus} sim={Math.abs(effFocus - Date.now()) > 6 * 36e5} /> : <CenterClock size={size} scale={scaleR} span={span} compact={compact} />}
+      {/* Les dix dimensions restent toutes accessibles d'un clic, depuis le
+          cadran. Ce n'est plus une barre permanente au bas de l'écran : c'est
+          une ligne de la figure, juste sous le disque. */}
+      {scaleR < 9 && (
+        <div className="absolute inset-x-0 flex justify-center pointer-events-auto" style={{ bottom: compact ? -24 : -28 }}>
+          <Dimensions scale={zoom} compact={compact} />
+        </div>
+      )}
       {range && <div className="absolute left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs tabular-nums pointer-events-none" style={{ top: '35%', background: 'var(--bg)', border: '1px solid var(--faint)' }}>{fmtTime(range.start, settings.tz)} → {fmtTime(range.end, settings.tz)} · {dur(range.end - range.start)}</div>}
       {pinP && pin && (
         <div className="absolute z-10 anim-fade" style={{ ...toPx(pinP.x, pinP.y), transform: 'translate(-50%,-50%)' }}>

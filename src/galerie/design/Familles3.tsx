@@ -372,7 +372,7 @@ export function FamilleModeles() {
         </div>
       </Bloc>
 
-      <Bloc titre="Les dix-sept assemblbages recensés" sous="La liste vient des 79 fiches de la galerie, pas d’une intention. Cliquez pour ouvrir le vrai écran dans l’onglet Inventaire." large>
+      <Bloc titre="Les dix-sept assemblages recensés" sous="La liste vient des 79 fiches de la galerie, pas d’une intention. Cliquez pour ouvrir le vrai écran dans l’onglet Inventaire." large>
         <div className="ds-assemblages">
           {[
             'Accueil', 'Mini-site', 'Connexion', 'Profil', 'Réglages', 'Formulaires', 'Agenda',

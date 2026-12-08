@@ -13,8 +13,9 @@
     "verify:vivre": "node preview/parcours/vivre-et-transmettre.cjs",
     "verify:preparer": "node preview/parcours/preparer.cjs",
     "verify:galerie": "node preview/parcours/galerie.cjs",
+    "verify:cadran": "node preview/parcours/cadran.cjs",
     "verify": "npm run verify:build && npm run verify:memoire && npm run verify:vivre && npm run verify:preparer && npm run verify:csp",
-    "verify:tout": "npm run verify && npm run verify:galerie",
+    "verify:tout": "npm run verify && npm run verify:galerie && npm run verify:cadran",
     "verify:csp": "node preview/parcours/securite-csp.cjs"
   },
   "dependencies": {

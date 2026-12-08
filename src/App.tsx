@@ -35,6 +35,8 @@ import DreamPage from './components/Dream';
 import DreamCreate from './components/DreamCreate';
 import Trailer from './components/Trailer';
 import { pageStyle } from './components/Page';
+import { cadranGeom } from './lib/dial-ui';
+import Voyage from './components/dial/Voyage';
 
 function Clouds() {
   return <div className="clouds" aria-hidden><i className="cloud c1" /><i className="cloud c2" /><i className="cloud c3" /><i className="cloud c4" /></div>;
@@ -153,7 +155,11 @@ export default function App() {
   const momentOpen = !!(selected || draft);
   const footRef = useRef<HTMLElement>(null);
   const { h: footerH } = useSize(footRef);
-  const size = Math.max(220, Math.min(w, h) - (art ? 0 : 6));
+  /* Le cadran prend la place que lui laissent la barre et la pilule, et rien
+     de moins. Les 24 unités retirées ici correspondent au seul débordement
+     voulu du disque (le halo et la légende de bord). */
+  const geom = cadranGeom({ w, h, chromeTop: 0, chromeBottom: 0, art });
+  const size = Math.max(220, geom.size - (art ? 0 : 24));
   const scale = Math.round(zoom);
   const focus = useApp((s) => s.focus);
   const UNIT = [1000, 6e4, 36e5, 864e5, 6048e5, 2629800000, 7889400000, 31557600000, 315576000000, 1];
@@ -187,31 +193,17 @@ export default function App() {
       {boot === 'loading' && !art && <p className="absolute top-[5.4rem] inset-x-0 text-center text-[11px] uppercase tracking-[.3em] anim-fade pointer-events-none" style={{ color: 'var(--dim)' }}>Synchronisation de l'univers…</p>}
       {boot === 'empty-offline' && !art && <p className="absolute top-[4.2rem] inset-x-0 text-center text-xs px-6" style={{ color: 'var(--coral)' }}>Hors connexion : la démonstration n'a pas pu être chargée. Vos moments restent enregistrés sur cet appareil.</p>}
 
-      {/* footer controls */}
+      {/* footer controls
+          La barre permanente des dix crans et le curseur ±30 ont quitté cet
+          endroit : ils encombraient l'écran pour un geste occasionnel. Les dix
+          dimensions sont désormais dans le cadran (pastille de dimension), et
+          la navigation contextuelle dans la barre de bord.
+          Ne reste ici que le strict nécessaire : avancer, reculer, revenir au
+          présent, et sur mobile la glissière de date. */}
       {!art && (
-        <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-3 pb-[4.8rem] sm:pb-[5.1rem] pt-2" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
-          <div className="flex items-center justify-center gap-2 w-full max-w-[1040px] px-3">
-            <button className="btn-round shrink-0" onClick={() => { const sc = Math.round(zoomTarget); A().setFocus(stepFocus(sc, follow ? Date.now() : A().focus, -1, st.tz)); }} aria-label={t('Période précédente')}><ChevronLeft size={20} /></button>
-            <div className="hidden sm:block flex-1 min-w-[120px] px-2"><label className="block flex-1 min-w-0">
-              <span className="flex justify-between text-[10px] uppercase tracking-[.2em] -mb-1 gap-2" style={{ color: 'var(--dim)' }}><span className="whitespace-nowrap">{t('Date')}</span><span className="truncate capitalize whitespace-nowrap" style={{ color: 'var(--fg)' }}>{dateLbl}</span></span>
-              <input type="range" className="hl-range" min={-30} max={30} step={1} disabled={scale >= 9} value={dateOff} onChange={(e) => setDate(+e.target.value)} aria-label={t('Se déplacer dans le temps')} aria-valuetext={dateLbl} />
-            </label></div>
-            <button className="btn-round shrink-0" onClick={() => { const sc = Math.round(zoomTarget); A().setFocus(stepFocus(sc, follow ? Date.now() : A().focus, 1, st.tz)); }} aria-label={t('Période suivante')}><ChevronRight size={20} /></button>
-          </div>
-          <LayoutGroup>
-            <div className="glass w-[min(94%,760px)] grid grid-cols-5 sm:grid-cols-10 gap-0.5 rounded-[1.6rem] sm:rounded-full p-1" role="tablist" aria-label={t('Échelle de temps')}>
-              {SCALES.map((s) => {
-                const on = Math.round(zoomTarget) === s.id;
-                return (
-                  <button key={s.id} role="tab" aria-selected={on} onClick={() => A().setZoomTarget(s.id)} className="relative px-0.5 py-2 text-[10px] sm:text-[11px] uppercase tracking-[.06em] sm:tracking-[.08em] rounded-full whitespace-nowrap text-center font-medium" style={{ color: on ? 'var(--ink)' : 'var(--dim)' }}>
-                    {on && <motion.span layoutId="scale-pill" className="absolute inset-0 rounded-full" style={{ background: 'var(--fg)' }} transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-                    <span className="relative">{t(s.label)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </LayoutGroup>
-          <div className="sm:hidden w-[min(94%,760px)] flex items-center gap-3 px-1">
+        <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-2 pb-[4.6rem] sm:pb-[5rem] pt-1" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
+          <Voyage compact={!desktop} />
+          <div className="sm:hidden w-[min(92%,760px)] flex items-center gap-3 px-1">
             <label className="block flex-1 min-w-0">
               <span className="flex justify-between text-[10px] uppercase tracking-[.2em] -mb-1 gap-2" style={{ color: 'var(--dim)' }}><span className="whitespace-nowrap">{t('Date')}</span><span className="truncate capitalize whitespace-nowrap" style={{ color: 'var(--fg)' }}>{dateLbl}</span></span>
               <input type="range" className="hl-range" min={-30} max={30} step={1} disabled={scale >= 9} value={dateOff} onChange={(e) => setDate(+e.target.value)} aria-label={t('Se déplacer dans le temps')} aria-valuetext={dateLbl} />
