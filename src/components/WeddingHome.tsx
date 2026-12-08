@@ -1,3 +1,4 @@
+import { Clock, CalendarDays, Users, LayoutGrid, Wallet, MapPin, Heart, ArrowUpRight } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { buildSite } from '../lib/dream';
 import { useDream } from './DreamCommon';
@@ -27,9 +28,15 @@ export default function WeddingHome() {
       </header>
       <div id="aime-home-start" />
       {boot === 'loading' ? <p className="p-12 text-center" role="status">Chargement de votre espace…</p> : ready && W && dream ? <>
-        <nav className="px-5 py-4 sm:px-8 flex flex-wrap items-center gap-2 border-b border-[#e4dfd9]" aria-label="Outils privés des mariés">
-          <span className="text-sm font-semibold mr-2">Votre espace privé</span>
-          {([['Jour J · Programme', 'sky'], ['Invités & prestataires', 'people'], ['Plan de table', 'seating'], ['Budget', 'budget'], ['Lieux', 'map'], ['Souvenirs', 'memory']] as const).map(([label, p]) => <button key={p} className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={() => panel(p)}>{label}</button>)}
+        <nav className="max-w-6xl mx-auto px-5 py-6 sm:px-8" aria-label="Outils privés des mariés">
+          <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-xl font-semibold">Votre espace privé</h2><span className="text-sm">Votre mariage, en un regard.</span></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <button onClick={prepare} aria-label="Ouvrir le cadran" className="col-span-2 row-span-2 rounded-2xl p-6 text-left flex flex-col justify-between gap-5 min-h-48 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: '#17151f', color: '#fff' }}>
+              <span className="flex items-center justify-between"><Clock size={42} strokeWidth={1.4} aria-hidden="true"/><ArrowUpRight size={22} aria-hidden="true"/></span>
+              <span><span className="block text-3xl font-semibold">Le cadran</span><span className="block mt-2 text-sm">Votre temps, vos moments.</span></span>
+            </button>
+            {([['Jour J · Programme', 'sky', CalendarDays], ['Invités & prestataires', 'people', Users], ['Plan de table', 'seating', LayoutGrid], ['Budget', 'budget', Wallet], ['Lieux', 'map', MapPin], ['Souvenirs', 'memory', Heart]] as const).map(([label, p, Icon]) => <button key={p} className="rounded-2xl border border-[#c8c0b8] p-4 min-h-28 text-left flex flex-col justify-between gap-3 hover:border-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => panel(p)}><Icon size={28} strokeWidth={1.6} aria-hidden="true"/><span className="text-base font-medium">{label}</span></button>)}
+          </div>
         </nav>
         <p className="px-5 py-3 text-center text-sm" style={{ background: '#eee8de' }}>Aperçu de votre mini-site · Les invités ne voient pas vos outils privés. Cet aperçu ne publie rien.</p>
         <SiteView snap={buildSite(data, W, st, dream)} />
