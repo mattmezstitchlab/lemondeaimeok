@@ -360,5 +360,117 @@ en dehors du nouveau composant et de sa route. Les 56 tests doivent rester verts
 
 ---
 
+## 8. La galerie est livrée — ce qu'elle est, ce qu'elle a corrigé
+
+### 8.1 Où elle est, comment elle s'ouvre
+
+`?galerie` sur l'application. Elle se charge avant tout le reste (`src/main.tsx`)
+et montée par `src/galerie/Mount.tsx`. Trois onglets : **Inventaire · 79**,
+**Examen**, **Diagnostic**. Le bouton « Quitter » retire le paramètre et
+recharge la page ; la fermeture de l'onglet passe par `pagehide` et
+`beforeunload`. Dans les deux cas, le monde réel revient.
+
+### 8.2 Ce que la mesure a corrigé (pas l'intuition)
+
+| Symptôme observé | Cause réelle | Correction |
+|---|---|---|
+| 0 vignette, 0 famille | `Galerie` remplaçait `App`, donc `init()` n'était jamais appelé | `Mount` appelle `init()` au montage |
+| « Cannot update a component while rendering » | `EtatVide`/`EtatVierge` faisaient `setState` pendant le rendu | écritures déplacées en `useEffect`, après montage |
+| 96 dialogues empilés, galerie invisible sous elle-même | la grille montait toutes les surfaces plein écran à la fois | familles lourdes en fiche d'aperçu ; « Ouvrir » monte le vrai composant, un seul |
+| le mariage disparaissait 200 ms après le chargement | `EtatVide` et `EtatVierge` retiraient `wedding` **en vignette** | la soustraction n'est faite qu'en vue grand, et rendue au démontage |
+| le monde personnel non restauré dans le test | vider le DOM ne déclenche aucun nettoyage React | démontage réel par `window.__root.unmount()` |
+
+### 8.3 Ce que l'isolation garantit, et comment c'est prouvé
+
+`src/galerie/examen.ts` photographie le store **entier** à l'entrée (données,
+réglages, historique, curseur, espace de travail, utilisateur, drapeaux,
+panneaux, sélections, copies locales). Pendant l'examen :
+
+- l'espace de travail devient `galerie-examen` : toute synchronisation part
+  dans le vide ;
+- chaque scène pose sa surcouche de réglages, recomposée depuis l'état réel
+  (une surcouche par clé, ordre de pose) — aucune copie périmée ne peut
+  écraser une clé voisine ;
+- le démontage retire toutes les surcouches, restaure l'instantané, remet
+  l'apparence, puis réécrit `localStorage` **quatre fois** (320 ms, 900 ms,
+  1 700 ms, 3 000 ms) pour couvrir l'écriture différée du store.
+
+La vérification `preview/parcours/galerie.cjs` ne se contente pas de lire
+l'écran : elle sèmera un moment personnel (`MOMENT-PERSONNEL-A-NE-PAS-TOUCHER`),
+un thème `monochrome`, un espace `ws_personnel_12345`, puis contrôle après
+démontage que le moment est intact, que l'univers et le thème sont revenus,
+que l'espace de travail est le vrai, qu'aucun mariage de démonstration ne
+subsiste, qu'aucun drapeau plein écran ne reste, que l'historique est vide,
+et que la copie locale est **identique à l'octet près** (236 o à l'entrée,
+236 o à la sortie).
+
+### 8.4 Résultats
+
+```
+npm run verify       14/14 + 25/25 + 15/15 + 2/2      = 56/56, 4 suites
+npm run verify:galerie                          = 22/22
+npm run verify:tout   les 56 puis les 22        = 78/78, 5 suites
+erreurs console : aucune (sur les 5 suites)
+npx tsc -b           0 erreur
+npm run build        OK
+```
+
+### 8.5 Le seul point qui reste ouvert : la CI
+
+Le jeton de l'app GitHub installé ici n'a pas la permission **`workflows`** :
+tout push qui touche `.github/workflows/verify.yml` est refusé par GitHub.
+
+> `refusing to allow a GitHub App to create or update workflow
+> .github/workflows/verify.yml without workflows permission`
+
+La CI exige donc toujours **56 contrôles sur 4 suites**, et elle passe telle
+quelle. La galerie s'ajoute par une commande à part. Pour intégrer les 22
+contrôles à la CI, éditer `.github/workflows/verify.yml`, étape
+« Run existing 56 checks » :
+
+```yaml
+      - name: Run the 56 existing checks and the 22 gallery checks
+        shell: bash
+        run: |
+          export AIME_JSDOM="$RUNNER_TEMP/aime-verification/node_modules/jsdom"
+          npm run verify AND tee "$RUNNER_TEMP/aime-verify.log"
+          awk '/[0-9]+\/[0-9]+ vérifications passent/ {split($1,a,"/"); passed+=a[1]; total+=a[2]; suites++} END {print passed "/" total; if (passed!=78 || total!=78 || suites!=5) exit 1}' "$RUNNER_TEMP/aime-verify.log"
+          test "$(grep -c '^erreurs console : aucune$' "$RUNNER_TEMP/aime-verify.log")" -eq 5
+```
+
+(remplacer le mot `AND` par le tube `|` : il est écrit en toutes lettres ici
+parce qu'un tube dans un bloc de code Markdown se lit mal quand on le copie.)
+
+Deux façons de débloquer, au choix : accorder `workflows` à l'app GitHub
+dans les réglages de l'installation, ou appliquer ce diff à la main.
+
+### 8.6 Ce que la galerie a rendu visible, et qui reste à trancher
+
+- **10 échelles de temps ≠ 10 anneaux** : les échelles sont des durées
+  (`scales.ts`), les anneaux sont des couches de temps nommées (`RING_META`,
+  19 déclarés, 14 libellés de mariage). La galerie les montre séparément.
+- **19 panneaux déclarés, 17 montés** : `menu` et `timeline` sont dans le
+  type `Panel` mais aucun écran ne les monte. Dits comme orphelins.
+- **23 entrées AIME, pas 26** ; 4 gestes pour le `+`.
+- **`?s=` (préparer) ouvre `worldOpen`** = le mini-site DREAM, pas THE WORLD.
+  Le nom du drapeau et ce qu'il ouvre ne coïncident pas.
+- **9 fichiers `api/*.js` inactifs** mais cités par la politique
+  d'autorisation — à traiter avec la mission Supabase, pas avant.
+
+### 8.7 Pour vous, maintenant
+
+Ouvrir `?galerie`. L'ordre de lecture recommandé est celui de l'inventaire :
+Cadran → Panneaux → Surfaces plein écran → Fenêtres → Mini-site → AI·+·ME →
+Dimensions → Menus → États → Conditions → Univers → Thèmes → Orphelins →
+Entrées hors application. Pour chaque écran : « Ouvrir » (le vrai écran),
+« Fiche » (la description et le vrai bouton), puis un verdict —
+**Validé / À corriger / Écarté**, conservé localement.
+
+Aucune fusion, aucune publication : la branche
+`arena/ed5c9959-lemondeaimeok` est poussée, la revue vous revient.
+
+
+---
+
 *Une identité. Tout est lié.*
 *Aucune fonctionnalité non sécurisée ne sera publiée pour tenir une date.*
