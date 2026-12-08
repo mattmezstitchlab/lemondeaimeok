@@ -1,15 +1,22 @@
 /* PARCOURS 3 — préparer : les surfaces qui existaient doivent s'ouvrir, et ce qui
    vient d'ailleurs (calendrier) doit se déclarer comme tel. */
 const { boot, wedding } = require('./_harnais.cjs');
-const { w, wait, qa, txt, click, check, done } = boot();
+const { w, wait, qa, txt, click, check, done } = boot({ home: true });
 (async () => {
   await wait(2400);
+  const accueil = qa('[aria-label="Accueil AIME"]').length === 1;
+  click(qa('button').find(b => b.textContent.trim() === 'Créer notre mariage')); await wait(500);
+  const creation = qa('[aria-label="Imaginez votre mariage"]').length === 1;
+  const form = qa('[aria-label="Imaginez votre mariage"] form')[0];
+  const fields = form ? Array.from(form.querySelectorAll('input')).filter(x => x.placeholder === 'Prénom') : [];
+  click(qa('[aria-label="Imaginez votre mariage"] button').find(b => b.getAttribute('aria-label') === 'Fermer')); await wait(700);
+  click(qa('button').find(b => b.textContent.trim() === 'Explorer le cadran')); await wait(700);
   const base = wedding(w, 6); // un mariage à venir
   const A = w.__store.getState();
 
   /* ---- les surfaces préservées ---- */
   const scales = qa('button').filter((b) => /^(Seconde|Minute|Heure|Jour|Semaine|Mois|Saison|Année|Décennie|Vie)$/.test(b.textContent.trim()));
-  check('le cadran expose ses 10 échelles', scales.length === 10);
+  check('accueil → formulaire de création → cadran et ses 10 échelles', accueil && creation && fields.length === 2 && scales.length === 10);
   const dims = (w.__store.getState().settings.rings || []).length;
   check('les 10 dimensions sont déclarées', dims === 10);
 
@@ -19,8 +26,7 @@ const { w, wait, qa, txt, click, check, done } = boot();
   check(`les ${panels.length} panneaux s’ouvrent`, open === panels.length);
 
   w.__store.getState().openDream('minisite'); await wait(900);
-  const tabs = qa('[role="tab"]').map(b => b.textContent.trim());
-  check('le mini-site des mariés s’ouvre avec les trois onglets utiles, sans affiche ni bande-annonce', txt().length > 250 && tabs.includes('Mon mariage') && tabs.includes('Compte à rebours') && tabs.includes('Mini-site') && !tabs.includes('Affiche') && !qa('button').some(b => /bande-annonce/i.test(b.textContent)));
+  check('l’éditeur du mini-site remplace le salon, sans affiche autonome ni bande-annonce', qa('[aria-label="Modifier le mini-site"]').length === 1 && /Faire-part/.test(txt()) && !qa('button').some(b => /bande-annonce/i.test(b.textContent)));
   w.__store.getState().setDreamTab('lobby'); w.__store.getState().setPanel(null); await wait(400);
   click(qa('button').find((b) => b.textContent.trim() === 'AI')); await wait(400);
   const ai = qa('.aime-row-l').map((b) => b.textContent.trim());
@@ -29,7 +35,7 @@ const { w, wait, qa, txt, click, check, done } = boot();
   click(qa('button').find((b) => b.textContent.trim() === 'Gérer les lieux')); await wait(700);
   const map = w.__store.getState().panel === 'map' && !w.__store.getState().worldOpen;
   w.__store.getState().setPanel(null); await wait(400);
-  check('AI : 5 entrées, carte et lieux réunis, sans perte d’accès', ai.length === 5 && ai.includes('Conflits & risques') && ai.includes('Jour J') && !ai.includes('À risque') && !ai.includes('Mode LIVE') && world && map);
+  check('AI : 4 entrées, carte et lieux réunis, sans perte d’accès', ai.length === 4 && ai.includes('Conflits & risques') && ai.includes('Jour J · Programme') && !ai.includes('À risque') && !ai.includes('Mode LIVE') && world && map);
 
   /* ---- un événement venu d'un calendrier ---- */
   const dstr = new Date(base).toISOString().slice(0, 10).replace(/-/g, '');
@@ -62,5 +68,15 @@ const { w, wait, qa, txt, click, check, done } = boot();
   check('l’action entre dans l’historique', w.__store.getState().history.length > before);
   w.__store.getState().undo(); await wait(400);
   check('l’annulation retire réellement le moment', !Object.values(w.__store.getState().data.moments).some((m) => m.title === 'C'));
+  w.__store.getState().setPanel(null); await wait(500);
+  w.__store.getState().createWorld({ names: ['Alex', 'Sam'], date: base, place: 'Lille', portraits: [undefined, undefined] });
+  await wait(400);
+  click(qa('button').find(b => b.getAttribute('aria-label') === 'AIME · retour à l’accueil')); await wait(700);
+  const mini = qa('[aria-label="Accueil AIME"]')[0];
+  const introduction = mini?.querySelector('#mini-site-introduction');
+  const fairePart = mini?.querySelector('#faire-part');
+  check('création → logo AIME → mini-site personnalisé, faire-part en deuxième section', !!introduction && introduction.textContent.includes('Alex') && introduction.textContent.includes('Sam') && introduction.nextElementSibling === fairePart && !!mini?.querySelector('[aria-label="Outils privés des mariés"]'));
+  click(qa('button').find(b => b.textContent.trim() === 'Jour J · Programme')); await wait(800);
+  check('jour J : programme et météo, réglages avancés fermés', w.__store.getState().panel === 'sky' && /Programme de la journée/.test(txt()) && qa('details').some(d => /Réglages avancés du ciel/.test(d.textContent) && !d.open));
   done();
 })();
