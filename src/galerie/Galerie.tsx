@@ -598,7 +598,7 @@ function Diagnostic({ inv, verdicts, noter, ouvrir, examiner, surcouche, setSurc
           <ul className="text-[0.92rem] space-y-1.5 list-disc pl-5" style={{ color: 'var(--dim)' }}>
             <li><b style={{ color: 'var(--fg)' }}>Dix dimensions ≠ dix anneaux.</b> Le cadran a dix <em>échelles</em> ; les <em>anneaux</em> sont des couches de données, au nombre de dix en univers Vie et de quatorze en univers Mariage. Les deux ont été confondus dans les notes de travail.</li>
             <li><b style={{ color: 'var(--fg)' }}>19 panneaux déclarés, pas 21.</b> 17 sont montés ; <code>menu</code> et <code>timeline</code> ne le sont pas.</li>
-            <li><b style={{ color: 'var(--fg)' }}>23 entrées AIME, pas 26.</b> Les 23 de la pilule + les 4 gestes = 27 commandes réelles, mais on ne les additionne pas : ce sont deux mécanismes distincts.</li>
+            <li><b style={{ color: 'var(--fg)' }}>{AIME_ENTREES.length} entrées AIME.</b> Les quatre gestes de création restent distincts. Les outils regroupés restent accessibles depuis leur espace.</li>
             <li><b style={{ color: 'var(--fg)' }}>« Neuf onglets FOREVER » est faux.</b> `ForeverTab` déclare huit valeurs ; l’écran en rend <b>quatre</b> : Mémoires, Capsules, Livre de vie, Conserver.</li>
             <li><b style={{ color: 'var(--fg)' }}>Le 9<sup>e</sup> panneau « testé » ne teste pas THE WORLD.</b> `preparer.cjs` ouvre <code>worldOpen</code>, ce qui rend le mini-site DREAM (le salon), pas la carte plein écran.</li>
             <li><b style={{ color: 'var(--fg)' }}>« <code>Portal</code> est utilisé par ForeverCommon » est faux.</b> Il y est défini mais jamais monté : aucun écran ne s’en sert.</li>
