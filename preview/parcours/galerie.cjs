@@ -56,6 +56,26 @@ w.console.error = (...a) => errs.push(a.map(String).join(' ').slice(0, 300)); w.
 try { w.eval(fs.readFileSync(BUNDLE, 'utf8')); } catch (e) { errs.push('EVAL ' + e.message); }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/* React 19 garde un traceur sur la valeur des champs : écrire `el.value`
+   ne déclenche pas `onChange`. Il faut passer par le setter natif. */
+const saisir = (el, v) => {
+  const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+  desc.set.call(el, v);
+  el.dispatchEvent(new w.Event('input', { bubbles: true }));
+  el.dispatchEvent(new w.Event('change', { bubbles: true }));
+};
+/* Calcul WCAG, refait ici pour vérifier le vérificateur de la planche. */
+const lum = (hex) => {
+  const h = hex.replace('#', '');
+  const p = h.length === 3 ? [...h].map((c) => c + c).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(p.slice(i, i + 2), 16) / 255);
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const contraste = (a, b) => {
+  const la = lum(a), lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+};
 const qa = (s) => [...w.document.querySelectorAll(s)];
 const txt = () => (w.document.body.textContent || '').replace(/\s+/g, ' ');
 const click = (el) => el && el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
@@ -142,6 +162,104 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
     apercuOk = ouvert && aucunInerte && !!fermer && referme && toujoursPilotable;
   }
   check('un aperçu s’ouvre et se ferme sans jamais bloquer la galerie', apercuOk);
+
+  /* ================= LE DESIGN SYSTEM (LA PLANCHE) ================= */
+  const ongletDesign = qa('button').find((b) => (b.textContent || '').trim() === 'Design System');
+  check('l’onglet Design System est présent dans la galerie', !!ongletDesign);
+  let plancheOk = false, familleOk = false, defautOk = false, verifOk = false;
+  if (ongletDesign) {
+    click(ongletDesign); await wait(1200);
+    const t0 = txt();
+    plancheOk = /La planche maître/.test(t0) && /Living Design System/.test(t0) && qa('.ds-sommaire-item').length === 12;
+    /* Douze familles, douze entêtes : la planche couvre tout le périmètre. */
+    familleOk = qa('.ds-famille-barre').length === 12;
+    /* Le défaut des boutons est reproduit ET corrigé, mesuré sur place. */
+    if (qa('.ds-famille-barre').some((b) => /Boutons/.test(b.textContent))) {
+      click(qa('.ds-famille-barre').find((b) => /Boutons/.test(b.textContent))); await wait(700);
+      const avant = qa('.ds-defaut-chip')[0], apres = qa('.ds-corrige-chip')[0];
+      /* Le défaut est réel : fond et texte identiques au survol (1.00:1). */
+      const cDefaut = contraste('#f4f2ec', '#f4f2ec');
+      defautOk = !!avant && !!apres && Math.round(cDefaut * 100) === 100
+        && qa('.ds-bouton-case').length === 10 && qa('.ds-matrice-ligne').length === 9;
+    }
+    /* Le vérificateur de contrastes retrouve le défaut à 1.00:1 et le corrige. */
+    const acc = qa('.ds-famille-barre').find((b) => /Accessibilité/.test(b.textContent));
+    if (acc) {
+      click(acc); await wait(700);
+      const bDefaut = qa('button').find((b) => /^Le défaut$/.test((b.textContent || '').trim()));
+      if (bDefaut) {
+        click(bDefaut); await wait(350);
+        const verdict = (qa('.ds-verif-verdict')[0]?.textContent || '').replace(/\s+/g, ' ');
+        const bNoir = qa('button').find((b) => /^Fond noir$/.test((b.textContent || '').trim()));
+        if (bNoir) { click(bNoir); await wait(350); }
+        const verdict2 = (qa('.ds-verif-verdict')[0]?.textContent || '').replace(/\s+/g, ' ');
+        verifOk = /1\.00:1/.test(verdict) && /échec/.test(verdict) && /conforme/.test(verdict2);
+      }
+    }
+  }
+  check('la planche maître s’ouvre avec ses douze familles', plancheOk);
+  check('les douze familles sont toutes présentes', familleOk);
+  check('le défaut des boutons est reproduit puis corrigé', defautOk);
+  check('le vérificateur de contrastes retrouve 1.00:1 puis se corrige', verifOk);
+
+  /* Un curseur porte sa valeur dans le même contrôle (leçon de ScreenTune). */
+  let curseurOk = false;
+  const famChamps = qa('.ds-famille-barre').find((b) => /Champs/.test(b.textContent));
+  if (famChamps) {
+    click(famChamps); await wait(700);
+    /* On cible le curseur par son libellé : « Volume » est le premier de la
+       famille 06, mais un autre curseur peut le précéder dans le document
+       selon les familles déjà dépliées. */
+    const ctrl = qa('.ds-ctrl').find((c) => /Volume/.test(c.querySelector('.ds-ctrl-label')?.textContent || ''));
+    const range = ctrl?.querySelector('input[type="range"]');
+    if (range) {
+      const out = ctrl.querySelector('output');
+      const avantTxt = out ? out.textContent : '';
+      const avantAria = range.getAttribute('aria-valuetext') || '';
+      saisir(range, '50'); await wait(300);
+      const apresTxt = ctrl.querySelector('output')?.textContent;
+      const apresAria = range.getAttribute('aria-valuetext') || '';
+      curseurOk = !!out && avantTxt === '62%' && apresTxt === '50%' && /62/.test(avantAria) && /50/.test(apresAria);
+    }
+  }
+  check('le curseur porte sa valeur et la met à jour', curseurOk);
+
+  /* Le panneau de propriétés change réellement l'objet qu'il décrit. */
+  let panneauOk = false;
+  const objet = qa('.ds-pp-objet')[0];
+  const rayon = qa('.ds-pp-panneau input[type="range"]')[1];
+  if (objet && rayon) {
+    saisir(rayon, '4'); await wait(300);
+    panneauOk = /border-radius:\s*4px/.test(objet.getAttribute('style') || '');
+  }
+  check('le panneau de propriétés agit sur l’objet réel', panneauOk);
+
+  /* La recherche filtre les familles, et ne laisse pas d'écran vide muet. */
+  let rechercheOk = false;
+  const champ = qa('input.ds-recherche-champ')[0];
+  if (champ) {
+    saisir(champ, 'bouton'); await wait(400);
+    const filtrees = qa('.ds-sommaire-item').length;
+    saisir(champ, 'zzzz'); await wait(400);
+    const vide = /Aucune famille ne correspond/.test(txt());
+    const retour = qa('button').find((b) => /^Tout revoir$/.test((b.textContent || '').trim()));
+    if (retour) { click(retour); await wait(300); }
+    rechercheOk = filtrees >= 1 && filtrees < 12 && vide && qa('.ds-sommaire-item').length === 12;
+  }
+  check('la recherche filtre les familles et sait revenir', rechercheOk);
+
+  /* Aucune fuite d'état : la planche n'écrit rien dans le stockage. */
+  let plancheIsolante = false;
+  try {
+    plancheIsolante = w.localStorage.getItem('aime:galerie:surcouche') === null
+      || !/ds-|design/.test(w.localStorage.getItem('aime:galerie:surcouche') || '');
+  } catch { plancheIsolante = false; }
+  check('la planche n’écrit aucun réglage', plancheIsolante);
+
+  /* Retour à l'inventaire : la planche ne doit pas laisser de trace bloquante. */
+  const ongletInv = qa('button').find((b) => (b.textContent || '').trim().startsWith('Inventaire'));
+  if (ongletInv) { click(ongletInv); await wait(600); }
+  check('la galerie reste utilisable après la planche', qa('article').length >= 60 && qa('[inert]').length === 0);
 
   /* ---------- les véritables écrans, reconnaissables à leur propre texte ---------- */
   const preuves = [

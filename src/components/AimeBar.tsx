@@ -109,8 +109,14 @@ export default function AimeBar() {
           aria-label="Créer un moment" aria-expanded={sheetPlus} aria-haspopup="dialog"
           onClick={() => go('plus')}
         >
+          {/* Le centre n'est pas un « + » : c'est l'étoile à quatre branches,
+              le signe d'AIME. Créer n'est pas ajouter — c'est faire apparaître.
+              La rotation de 45° reste : elle dit « je me referme », et elle se
+              lit aussi bien sur une étoile que sur une croix. */}
           <motion.span animate={{ rotate: busy ? 45 : 0 }} transition={SPRING} className="aime-core-ic">
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 1.6c.5 4.1 2.3 6.9 5.4 8.4 1.6.8 3.3 1.4 5 2-4.1.5-6.9 2.3-8.4 5.4-.8 1.6-1.4 3.3-2 5-.5-4.1-2.3-6.9-5.4-8.4-1.6-.8-3.3-1.4-5-2 4.1-.5 6.9-2.3 8.4-5.4.8-1.6 1.4-3.3 2-5Z" fill="currentColor" />
+            </svg>
           </motion.span>
         </button>
         <button
