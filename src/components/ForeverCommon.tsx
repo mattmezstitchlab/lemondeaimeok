@@ -5,6 +5,7 @@ import { useApp } from '../lib/store';
 import { VoiceRecorder, DrawPad } from './Capture';
 import { Avatar } from './Wedding';
 import { AUTH_LABEL, KIND_LABEL, VIS_LABEL, addToDate, foreverOf, memoriesOf, phaseOf, refOf, type Memory } from '../lib/forever';
+import { embedOf } from '../lib/soundtrack';
 import { uploadFile } from '../lib/upload';
 import { fmtLong, fmtShort, fmtTime } from '../lib/tz';
 import supabase from '../lib/supabase';

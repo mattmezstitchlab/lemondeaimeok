@@ -1,0 +1,25 @@
+# ─────────────────────────────────────────────────────────────────────
+#  Cloudflare Pages — routes de AIME
+#
+#  L'application est une page unique : toutes les vues vivent derrière
+#  ?p=… ?site=… ou #. Une seule règle suffit donc pour le routage.
+#  Les fichiers réels (assets, manifeste, service worker) sont servis
+#  par Cloudflare avant cette règle : on ne les masque pas.
+# ─────────────────────────────────────────────────────────────────────
+
+# ── Les routes /api ne sont PAS servies par ce projet ────────────────
+#  Les fichiers api/*.js sont écrits pour Vercel/Netlify et ne s'exécutent
+#  pas ici (voir README, « Ce qui n'est pas encore déployable »).
+#  Sans cette règle, /api/... tomberait sur le repli SPA et renverrait du
+#  HTML : l'application croirait parler à un serveur. On répond 404, ce
+#  qu'elle sait traiter comme « fonction indisponible ».
+#  À retirer quand les Workers remplaceront ces routes.
+/api/*  /index.html  404
+
+# Repli de la page unique (le « SPA fallback »).
+/*  /index.html  200
+
+# Le domaine canonique : www → apex, en conservant le chemin et la requête.
+# Cloudflare gère déjà cela nativement (voir README), cette règle est le
+# filet de sécurité si la redirection de zone est désactivée.
+https://www.lemondeaime.com/*  https://lemondeaime.com/:splat  301!

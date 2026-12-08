@@ -155,7 +155,7 @@ export default function Sky() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="page sky-clean fixed inset-0 z-40 overflow-y-auto" role="dialog" aria-label={t('Ciel & temps')}>
       <div className="fixed inset-0 -z-0"><SkyScene top={sky.top} mid={sky.mid} bottom={sky.bottom} night={sky.night} sunX={posX(sun.az)} sunY={posY(sun.elev)} sunOn={sun.elev > -7} moonX={posX(mAz)} moonY={posY(mEl)} moonOn={mEl > -6} moonAge={mo.age} cloud={scene.cloud} rain={scene.rain} snow={scene.snow} fog={scene.fog} storm={scene.storm} warm={gold} /></div>
-      <div className="relative mx-auto px-4 sm:px-8 md:pl-[4.5rem] pt-[5.4rem] sm:pt-[6.4rem] pb-28" style={{ maxWidth: 1180 }}>
+      <div className="relative mx-auto px-4 sm:px-8 pt-[5.4rem] sm:pt-[6.4rem] pb-28" style={{ maxWidth: 1180 }}>
         <button onClick={() => A().setPanel(null)} className="inline-flex items-center gap-2 text-[0.95rem] mb-5 opacity-80 hover:opacity-100" style={GL}><ArrowLeft size={18} />{t('Retour au cadran')}</button>
 
         {/* en-tête */}

@@ -3,7 +3,7 @@ import type { RingId as RingIdT, WeddingCfg, LiveState, SoundCue, DreamCfg, Fore
 import type { Change, Data, HistoryEntry, Link, Moment, Person, Perm, Proposal, RingId, Settings, Space } from './types';
 import { newMoment, uid } from './types';
 import { defaultSettings } from './defaults';
-import { applyChanges, baseId, chain, findConflicts, planMove, previewMap, travelMinutes } from './engine';
+import { applyChanges, baseId, chain, findConflicts, findFreeSlot, planMove, previewMap, travelMinutes } from './engine';
 import { buildWedding, WEDDING_PRESETS, WEDDING_GROUPS, WEDDING_RINGS } from './wedding';
 import { ensureWorld } from './worldseed';
 import { demoMusic, hasDemoProgramme, seedSound } from './soundseed';
@@ -11,7 +11,8 @@ import { defaultDream } from './dream';
 import { addToDate, emptyForever, foreverOf, phaseOf } from './forever';
 import { instantiate, type Template } from './demo';
 import { applyTheme } from './themes';
-import { addDays, zoned } from './tz';
+import { addDays, dur, fmtShort, fmtTime, zoned } from './tz';
+import { t } from './i18n';
 import { fromICS, toICS } from './ics';
 import { instancesIn } from './recurrence';
 import supabase from './supabase';
@@ -86,16 +87,16 @@ export interface AppState {
   sync: 'idle' | 'saving' | 'synced' | 'offline' | 'error'; dirty: boolean; syncedAt: number; seeded: boolean; changeSeq: number;
   focus: number; follow: boolean; zoom: number; zoomTarget: number;
   selected: { id: string; occ: number } | null; selRing: RingId | null; tab: string;
-  panel: Panel; draft: Moment | null; pin: { t: number } | null; horsLoge: boolean; art: boolean; timelineOpen: boolean;
+  panel: Panel; panelRisk: boolean; draft: Moment | null; pin: { t: number } | null; horsLoge: boolean; art: boolean; timelineOpen: boolean;
   preview: Record<string, Moment | null> | null; proposal: Proposal | null; proposalLabel: string;
   toasts: Toast[]; queued: Toast[]; joinOffer: JoinOffer | null; cmd: string; common: string[]; setCommon: (ids: string[]) => void;
   spaceInfo: Record<string, SpaceInfo>; spaceCode: string; setSpaceCode: (c: string) => void;
   world: boolean; setWorld: (b: boolean) => void; worldOpen: boolean; worldJump: { t?: number; focus?: import('./world').WFocus } | null; openWorld: (j?: { t?: number; focus?: import('./world').WFocus }) => void; closeWorld: () => void;
   share: ShareState | null; startShare: (codes: string[], ms: number) => Promise<string | null>; stopShare: (silent?: boolean) => Promise<void>; setCastId: (id: string | undefined) => void;
-  foreverSim: number | null; setForeverSim: (t: number | null) => void; foreverTab: ForeverTab; foreverFocus: { ref?: string; venueId?: string; personId?: string } | null; openForever: (tab?: ForeverTab, focus?: { ref?: string; venueId?: string; personId?: string }) => void; setForeverTab: (t: ForeverTab) => void; replayOpen: boolean; setReplay: (b: boolean) => void; updateForever: (fn: (f: ForeverCfg) => ForeverCfg) => void; ensureForever: () => void;
+  foreverSim: number | null; setForeverSim: (t: number | null) => void; foreverTab: ForeverTab; foreverFocus: { ref?: string; venueId?: string; personId?: string } | null; openForever: (tab?: ForeverTab, focus?: { ref?: string; venueId?: string; personId?: string }) => void; setForeverTab: (t: ForeverTab) => void; replayOpen: boolean; setReplay: (b: boolean) => void; constellationOpen: boolean; setConstellation: (b: boolean) => void; updateForever: (fn: (f: ForeverCfg) => ForeverCfg) => void; ensureForever: () => void;
   railOpen: boolean; setRailOpen: (b: boolean) => void;
   filtersOpen: boolean; setFiltersOpen: (b: boolean) => void;
-  landing: boolean; setLanding: (b: boolean) => void; dreamCreate: boolean; setDreamCreate: (b: boolean) => void; dreamTab: DreamTab; openDream: (tab?: DreamTab) => void; setDreamTab: (t: DreamTab) => void; trailerOpen: boolean; setTrailer: (b: boolean, start?: number) => void; trailerStart: number;
+  landing: boolean; setLanding: (b: boolean) => void; sheetPlus: boolean; setSheetPlus: (b: boolean) => void; findFree: (min: number) => void; dreamCreate: boolean; setDreamCreate: (b: boolean) => void; dreamTab: DreamTab; openDream: (tab?: DreamTab) => void; setDreamTab: (t: DreamTab) => void; trailerOpen: boolean; setTrailer: (b: boolean, start?: number) => void; trailerStart: number;
   createWorld: (i: { names: [string, string]; date: number | null; place: string; portraits: [string | undefined, string | undefined] }) => void; deleteWorld: () => void; updateDream: (p: Partial<DreamCfg>) => void;
   soundLive: boolean; soundLiveFor: string | null; setSoundLive: (b: boolean, artistId?: string | null) => void; ensureSound: () => void; createCue: (m: Partial<Moment>, forId?: string | null) => string; linkCue: (cueId: string, forId: string | null) => void;
   film: boolean; setFilm: (b: boolean) => void; liveJump: number | null; skyJump: { ts: number; lat: number; lng: number; name: string } | null;
@@ -110,7 +111,8 @@ export interface AppState {
   undo: () => void; redo: () => void; revertEntry: (id: string) => void;
   setFocus: (t: number) => void; setZoomTarget: (z: number) => void; setZoom: (z: number) => void; goNow: () => void;
   select: (id: string | null, occ?: number) => void; reveal: (id: string, occ?: number) => void;
-  setPanel: (p: Panel) => void; setPin: (t: number | null) => void; setTab: (t: string) => void; setSelRing: (r: RingId | null) => void;
+  /** `o.risk` ouvre la fiche Conflits directement sur les conditions en attente. */
+  setPanel: (p: Panel, o?: { risk?: boolean }) => void; setPin: (t: number | null) => void; setTab: (t: string) => void; setSelRing: (r: RingId | null) => void;
   openDraft: (start: number, end: number, partial?: Partial<Moment>) => void; setDraft: (m: Moment | null) => void;
   createMoment: (m: Partial<Moment> & { start: number; end: number }, label?: string) => string;
   updateMoment: (id: string, patch: Partial<Moment>, label?: string) => void;
@@ -119,6 +121,15 @@ export interface AppState {
   setProposal: (p: Proposal | null, label?: string) => void; toggleChange: (i: number) => void; applyProposal: () => void; setPreview: (p: Record<string, Moment | null> | null) => void;
   addLink: (from: string, to: string, minGap?: number, tight?: boolean) => void; removeLink: (id: string) => void; updateLink: (id: string, patch: Partial<Link>) => void;
   upsertPerson: (p: Person) => void; removePerson: (id: string) => void;
+  /**
+   * Les liens entre personnes. `Person.rel` portait déjà les données ; aucune
+   * action ne permettait de les écrire. Ces deux actions sont réversibles et
+   * symétriques là où le sens l'exige (un parent est aussi un enfant).
+   */
+  /** Laisser un risque ouvert, avec sa raison. Réversible (`assumeRisk([ids], null)`). */
+  assumeRisk: (momentIds: string | string[], risk: { id: string; text: string; reason?: string } | null) => void;
+  addRel: (from: string, to: string, label: string, o?: { private?: boolean; mirror?: string | null }) => void;
+  removeRel: (from: string, to: string, label: string, o?: { mirror?: string | null }) => void;
   setSettings: (patch: Partial<Settings>) => void; setRing: (id: RingId, patch: { on?: boolean }) => void; moveRing: (id: RingId, dir: -1 | 1) => void; setSpaces: (s: Space[]) => void;
   setHorsLoge: (b: boolean) => void; setArt: (b: boolean) => void; setTimelineOpen: (b: boolean) => void; setCmd: (s: string) => void;
   toast: (msg: string, o?: { essential?: boolean; action?: Toast['action'] }) => void; dismissToast: (id: string) => void;
@@ -249,16 +260,17 @@ export const useApp = create<AppState>((set, get) => {
     sync: 'idle', dirty: false, syncedAt: 0, seeded: false, changeSeq: 0,
     focus: Date.now(), follow: true, zoom: 3, zoomTarget: 3, selected: null, selRing: null, tab: 'details',
     panel: null, draft: null, pin: null, horsLoge: false, art: false, timelineOpen: false,
-    preview: null, proposal: null, proposalLabel: '', toasts: [], queued: [], joinOffer: null, cmd: '', common: [], setCommon: (ids) => set({ common: ids }), spaceInfo: {}, spaceCode: '', setSpaceCode: (c) => set({ spaceCode: c }),
+    panelRisk: false, preview: null, proposal: null, proposalLabel: '', toasts: [], queued: [], joinOffer: null, cmd: '', common: [], setCommon: (ids) => set({ common: ids }), spaceInfo: {}, spaceCode: '', setSpaceCode: (c) => set({ spaceCode: c }),
     world: false, setWorld: (b) => set({ world: b }), worldOpen: false, worldJump: null,
     openWorld(j) { set({ worldOpen: true, worldJump: j ?? null, film: false, horsLoge: false, panel: null, selected: null, draft: null, pin: null }); },
     closeWorld() { set({ worldOpen: false, worldJump: null }); },
     share: null, startShare: (codes, ms) => startShareImpl(codes, ms), stopShare: (silent) => stopShareImpl(silent),
     setCastId(id) { get().setSettings({ castId: id }); void get().syncSpaces(); },
-    foreverSim: null, foreverTab: 'memories', foreverFocus: null, replayOpen: false,
+    foreverSim: null, foreverTab: 'memories', foreverFocus: null, replayOpen: false, constellationOpen: false,
     setForeverSim: (t) => set({ foreverSim: t }), setForeverTab: (t) => set({ foreverTab: t }),
     openForever(tab, focus) { set((s) => ({ panel: 'forever', foreverTab: tab ?? s.foreverTab, foreverFocus: focus ?? null, selected: null, draft: null, proposal: null, film: false, worldOpen: false, horsLoge: false, landing: false, trailerOpen: false })); },
     setReplay: (b) => set({ replayOpen: b, ...(b ? { film: false, worldOpen: false, horsLoge: false, soundLive: false, trailerOpen: false, panel: null } : {}) }),
+    setConstellation: (b) => set({ constellationOpen: b, ...(b ? { film: false, worldOpen: false, horsLoge: false, soundLive: false, trailerOpen: false, panel: null } : {}) }),
     updateForever(fn) { const s = get(); get().setSettings({ forever: fn(foreverOf(s.settings)) }); },
     ensureForever() {
       const s = get(); const W = s.settings.wedding; let f = s.settings.forever; const demoOn = !!W && W.isDemo !== false && hasDemoProgramme(s.data.moments);
@@ -284,6 +296,16 @@ export const useApp = create<AppState>((set, get) => {
     railOpen: false, setRailOpen: (b) => set({ railOpen: b }),
     filtersOpen: false, setFiltersOpen: (b) => set({ filtersOpen: b }),
     landing: false, setLanding: () => undefined,
+    sheetPlus: false,
+    setSheetPlus(b) { set({ sheetPlus: b }); },
+    /* « + » → temps libre : la première plage où le moteur ne voit personne. Aucune création implicite. */
+    findFree(min) {
+      const s = get();
+      const slot = findFreeSlot(s.data, s.settings, min * 60000, Math.max(Date.now(), s.follow ? Date.now() : s.focus));
+      if (!slot) { get().toast(t('Aucune plage libre dans les trois prochaines semaines — vérifiez vos disponibilités.'), { essential: true, action: { label: t('Réglages'), run: () => get().openSettings('general') } }); return; }
+      get().toast(`${fmtShort(slot.start, s.settings.tz)} · ${fmtTime(slot.start, s.settings.tz, s.settings.hour12)} — ${dur(slot.end - slot.start)} ${t('de temps libre')}`, { action: { label: t('Poser ce moment'), run: () => get().openDraft(slot.start, slot.end) } });
+      set({ focus: slot.start, follow: false, zoomTarget: 2 });
+    },
     dreamCreate: false, setDreamCreate: (b) => { if (b) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } } set({ dreamCreate: b, ...(b ? { landing: false } : {}) }); },
     dreamTab: 'lobby', setDreamTab: (t) => set({ dreamTab: t }),
     openDream(tab) { try { localStorage.setItem('hl:landing', '1'); } catch { /* ignore */ } set((s) => ({ panel: 'dream', dreamTab: tab ?? s.dreamTab, landing: false, selected: null, draft: null, proposal: null, film: false, worldOpen: false, horsLoge: false })); },
@@ -450,7 +472,7 @@ export const useApp = create<AppState>((set, get) => {
       const m = get().data.moments[id]; if (!m) return;
       set({ focus: occ ?? m.start, follow: false, zoomTarget: 3, selected: { id, occ: occ ?? 0 }, panel: null, draft: null, pin: null, tab: 'details' });
     },
-    setPanel: (p) => set({ panel: p }),
+    setPanel: (p, o) => set({ panel: p, panelRisk: !!o?.risk }),
     setPin: (t) => set({ pin: t == null ? null : { t } }),
     setTab: (t) => set({ tab: t }),
     setSelRing: (r) => set({ selRing: r }),
@@ -535,6 +557,55 @@ export const useApp = create<AppState>((set, get) => {
     updateLink(id, patch) { get().commit('Modifier une dépendance', (d) => (d.links[id] ? { ...d, links: { ...d.links, [id]: { ...d.links[id], ...patch } } } : d)); },
 
     upsertPerson(p) { get().commit(`Personne : ${p.name}`, (d) => ({ ...d, people: { ...d.people, [p.id]: p } })); },
+    assumeRisk(momentIds, risk) {
+      const ids = Array.isArray(momentIds) ? momentIds : [momentIds];
+      const m = get().data.moments[ids[0]]; if (!m) return;
+      /* L'horodatage est fixé ICI, jamais dans le calcul : `commit` peut rejouer le calcul
+         pour vérifier qu'il est pur — un `Date.now()` à l'intérieur produirait un état
+         différent du diff, et le diff écraserait sa propre écriture. */
+      const at = Date.now();
+      get().commit(risk ? `Risque assumé : « ${m.title} »` : `Risque réexaminé : « ${m.title} »`, (d) => {
+        /* Un conflit se range sur l'un des deux moments concernés : on l'efface des deux. */
+        const moments: Data['moments'] = { ...d.moments };
+        for (const id of ids) {
+          const cur = moments[id]; if (!cur) continue;
+          /* `risk === null` veut dire « réexaminer » : on lève tous les risques assumés
+             portant cet identifiant de conflit, et seulement eux. */
+          const keep = risk ? (cur.assumed || []).filter((x) => x.id !== risk.id) : [];
+          moments[id] = { ...cur, assumed: risk ? [...keep, { id: risk.id, text: risk.text, reason: risk.reason, at }] : keep };
+        }
+        return { ...d, moments };
+      });
+    },
+    addRel(from, to, label, o) {
+      const d0 = get().data; const a = d0.people[from], b = d0.people[to];
+      if (!a || !b || from === to) return;
+      get().commit(`Lien : ${a.name} — ${b.name}`, (d) => {
+        const people = { ...d.people };
+        const add = (id: string, other: string, lab: string) => {
+          const p = people[id]; if (!p) return;
+          if ((p.rel || []).some((r) => r.to === other && r.label === lab)) return;
+          people[id] = { ...p, rel: [...(p.rel || []), { id: uid(), to: other, label: lab, private: o?.private || undefined }] };
+        };
+        add(from, to, label);
+        if (o?.mirror) add(to, from, o.mirror);
+        return { ...d, people };
+      });
+    },
+    removeRel(from, to, label, o) {
+      const d0 = get().data; const a = d0.people[from], b = d0.people[to];
+      if (!a || !b) return;
+      get().commit(`Lien retiré : ${a.name} — ${b.name}`, (d) => {
+        const people = { ...d.people };
+        const drop = (id: string, other: string, lab: string) => {
+          const p = people[id]; if (!p) return;
+          people[id] = { ...p, rel: (p.rel || []).filter((r) => !(r.to === other && r.label === lab)) };
+        };
+        drop(from, to, label);
+        if (o?.mirror) drop(to, from, o.mirror);
+        return { ...d, people };
+      });
+    },
     removePerson(id) {
       get().commit('Retirer une personne', (d) => {
         const people = { ...d.people }; delete people[id];
@@ -655,7 +726,16 @@ export const useApp = create<AppState>((set, get) => {
       const ms = fromICS(text, get().settings.tz);
       if (!ms.length) return 'Aucun événement trouvé dans ce fichier ICS.';
       const ex = Object.values(get().data.moments);
-      const fresh = ms.filter((m) => !ex.some((e) => e.title === m.title && e.start === m.start));
+      /* Un événement importé doit exister dans l'univers courant : sans `universe`
+         ni ring « moments », il était enregistré mais invisible au cadran, à la
+         journée et au Jour J. On ne le laisse pas exister hors de tout regard.
+         L'origine est écrite : un import n'est pas indistingable d'une saisie. */
+      const U = get().settings.universe;
+      const fresh = ms.filter((m) => !ex.some((e) => e.title === m.title && e.start === m.start)).map((m) => ({
+        ...m, source: 'ics' as const,
+        ...(U ? { universe: U } : {}),
+        ring: m.ring || 'moments', owner: m.owner || 'me',
+      }));
       get().commit(`Import ICS (${fresh.length})`, (d) => ({ ...d, moments: { ...d.moments, ...Object.fromEntries(fresh.map((m) => [m.id, m])) } }));
       return `${fresh.length} événement(s) importé(s)${ms.length - fresh.length ? `, ${ms.length - fresh.length} doublon(s) ignoré(s)` : ''}.`;
     },

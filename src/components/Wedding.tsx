@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Play, Camera, CloudRain, Clock, Car, GlassWater, Filter, Heart, MapPin, Plus, Sparkles, Trash2, Users, Package, Check, Search , Globe2 } from 'lucide-react';
+import { Play, Camera, CloudRain, Clock, Car, GlassWater, Filter, Heart, MapPin, Plus, Sparkles, Trash2, Users, Package, Check, Search , Globe2, X } from 'lucide-react';
 import Page from './Page';
 import { useApp } from '../lib/store';
 import { budgetLines, budgetTotals, distKm, findConflicts, money, travelMinutes } from '../lib/engine';
@@ -55,7 +55,7 @@ export function ModeBar() {
   const provs = Object.values(people).filter((p) => p.kind === 'provider');
   const nF = W ? Object.values(W.filter).filter(Boolean).length : 0;
   return (
-    <div className="fixed left-3 md:left-[4.2rem] top-[4.6rem] sm:top-[5.4rem] z-30 flex items-center gap-2">
+    <div className="fixed left-3 top-[4.6rem] sm:top-[5.4rem] z-30 flex items-center gap-2">
       {wed && W && (
         <div className="relative">
           <AnimatePresence>{open && (
@@ -122,6 +122,88 @@ export function PeopleSheet() {
 }
 
 /* ---------- Profil ---------- */
+/** Les libellés et leur réciproque : un lien n'a de sens que s'il se lit dans les deux sens. */
+const REL_PAIRS: { label: string; mirror: string | null }[] = [
+  { label: 'Parent', mirror: 'Enfant' },
+  { label: 'Enfant', mirror: 'Parent' },
+  { label: 'Grand-parent', mirror: 'Petit-enfant' },
+  { label: 'Petit-enfant', mirror: 'Grand-parent' },
+  { label: 'Frère / Sœur', mirror: 'Frère / Sœur' },
+  { label: 'Ami·e', mirror: 'Ami·e' },
+  { label: 'Famille choisie', mirror: 'Famille choisie' },
+  { label: 'Proche', mirror: 'Proche' },
+  { label: 'Témoin', mirror: null },
+  { label: 'Parrain / Marraine', mirror: null },
+];
+
+/**
+ * LES RELATIONS — le mécanisme existait (`Person.rel`, `REL_SUGGEST`, `edgesOf`,
+ * `layout`) mais aucune interface ne l'écrivait. Ici, il devient utilisable :
+ * on voit ses liens, on en ajoute un, on le retire. Rien de plus.
+ *
+ * Règle de discrétion : un lien peut être privé, et la constellation sait
+ * l'exclure (`edgesOf(people, false)`). On ne force personne à publier.
+ */
+function RelCard({ p, people }: { p: Person; people: Record<string, Person> }) {
+  const A = useApp.getState;
+  const [adding, setAdding] = useState(false);
+  const [to, setTo] = useState('');
+  const [label, setLabel] = useState(REL_PAIRS[0].label);
+  const [priv, setPriv] = useState(false);
+  const rel = p.rel || [];
+  const others = Object.values(people).filter((x) => x.id !== p.id);
+  const named = (id: string) => people[id]?.name || '—';
+  const add = () => {
+    const pair = REL_PAIRS.find((x) => x.label === label) || REL_PAIRS[0];
+    A().addRel(p.id, to, pair.label, { private: priv, mirror: pair.mirror });
+    setAdding(false); setTo(''); setPriv(false);
+  };
+  return (
+    <div className="card space-y-3">
+      <div className="lbl">Relations</div>
+      {rel.length === 0 && <p className="text-[0.95rem]" style={{ color: 'var(--dim)' }}>Aucun lien déclaré. Un lien dit comment cette personne se situe par rapport à une autre — il ne la définit pas.</p>}
+      {rel.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {rel.map((r) => (
+            <span key={r.id} className="inline-flex items-center gap-1.5 text-[0.92rem] rounded-full pl-3 pr-1.5 py-1" style={{ background: 'var(--glass-2)' }}>
+              <span style={{ color: 'var(--dim)' }}>{r.label}</span>
+              <button className="hover:underline underline-offset-4" onClick={() => { A().setPanel(null); A().openProfile(r.to); }}>{named(r.to)}</button>
+              {r.private && <span className="badge">privé</span>}
+              <button className="opacity-50 hover:opacity-100 px-1" aria-label={`Retirer le lien ${r.label} ${named(r.to)}`} onClick={() => {
+                const pair = REL_PAIRS.find((x) => x.label === r.label);
+                A().removeRel(p.id, r.to, r.label, { mirror: pair?.mirror });
+              }}><X size={12} /></button>
+            </span>
+          ))}
+        </div>
+      )}
+      {adding ? (
+        <div className="space-y-2">
+          <label className="block"><span className="lbl">Avec</span>
+            <select className="field" value={to} onChange={(e) => setTo(e.target.value)}>
+              <option value="">Choisir une personne…</option>
+              {others.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          <label className="block"><span className="lbl">Lien</span>
+            <select className="field" value={label} onChange={(e) => setLabel(e.target.value)}>
+              {REL_PAIRS.map((x) => <option key={x.label} value={x.label}>{x.label}</option>)}
+            </select>
+          </label>
+          <button className={`chip ${priv ? 'chip-on' : ''}`} onClick={() => setPriv(!priv)} aria-pressed={priv}>Lien privé (masqué dans la constellation)</button>
+          <div className="flex gap-2">
+            <button className="btn-solid" disabled={!to} onClick={add}>Déclarer le lien</button>
+            <button className="btn-ghost" onClick={() => { setAdding(false); setTo(''); }}>Annuler</button>
+          </div>
+          {REL_PAIRS.find((x) => x.label === label)?.mirror && to && <p className="text-[0.88rem]" style={{ color: 'var(--dim)' }}>Le lien réciproque « {REL_PAIRS.find((x) => x.label === label)!.mirror} » sera aussi déclaré chez {named(to)}.</p>}
+        </div>
+      ) : (
+        <button className="btn-ghost w-full" onClick={() => setAdding(true)} disabled={others.length === 0}>{others.length === 0 ? 'Ajoutez d’abord une autre personne' : 'Déclarer un lien'}</button>
+      )}
+    </div>
+  );
+}
+
 export function ProfileSheet() {
   const A = useApp.getState; const id = useApp((s) => s.profileId); const people = useApp((s) => s.data.people); const moments = useApp((s) => s.data.moments); const st = useApp((s) => s.settings); const ws = useApp((s) => s.workspace);
   const W = useW(); const fileRef = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false);
@@ -162,8 +244,19 @@ export function ProfileSheet() {
             <label className="block"><span className="lbl">Groupe</span><select className="field" value={p.group || ''} onChange={(e) => set({ group: e.target.value, color: W.groups.find((g) => g.id === e.target.value)?.color || p.color })}>{W.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
             <label className="block"><span className="lbl">Table</span><input className="field" inputMode="numeric" defaultValue={p.table ?? ''} onBlur={(e) => { const n = parseInt(e.target.value, 10); set({ table: Number.isFinite(n) && n > 0 ? n : undefined }); }} /></label>
           </div>)}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <label className="block"><span className="lbl">Génération</span>
+            <select className="field" value={p.gen ?? 0} onChange={(e) => set({ gen: parseInt(e.target.value, 10) })}>
+              {[-3, -2, -1, 0, 1, 2, 3].map((g) => <option key={g} value={g}>{g === 0 ? 'La mienne' : g < 0 ? `${-g} avant la mienne` : `${g} après la mienne`}</option>)}
+            </select>
+          </label>
+          <Field label="Année de naissance" value={p.born ? String(p.born) : ''} onCommit={(v) => { const n = parseInt(v, 10); set({ born: Number.isFinite(n) && n > 1900 ? n : undefined }); }} placeholder="1948" />
+          <div><span className="lbl">Vivant·e</span><div className="flex gap-1.5"><button className={`chip ${!p.memorial ? 'chip-on' : ''}`} onClick={() => set({ memorial: undefined })}>Présent·e</button><button className={`chip ${p.memorial ? 'chip-on' : ''}`} onClick={() => set({ memorial: { by: 'nommé·e par vous', at: Date.now() } })}>Disparu·e</button></div></div>
+        </div>
         <Field label="Notes" multiline value={p.notes || ''} onCommit={(v) => set({ notes: v })} />
       </div>
+
+      <RelCard p={p} people={people} />
 
       <div className="card space-y-3">
         <div className="lbl">Contacter</div>

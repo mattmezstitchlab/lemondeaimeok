@@ -1,4 +1,4 @@
-import type { Change, Conflict, Data, Link, Moment, Person, Proposal, Settings, Universe, Venue } from './types';
+import type { Assumed, Change, Conflict, Data, Link, Moment, Person, Proposal, Settings, Universe, Venue } from './types';
 import { newMoment, uid } from './types';
 import { intlLocale } from './i18n';
 import { instancesIn } from './recurrence';
@@ -8,7 +8,19 @@ const DAY = 864e5;
 const Q = 900000;
 
 export const own = (d: Data, u: Universe = 'life') => Object.values(d.moments).filter((m) => m.owner === 'me' && (m.universe || 'life') === u);
-export const conflictWindow = (s: Settings, now = Date.now()): [number, number] => (s.universe === 'wedding' && s.wedding ? [now - 864e5, Math.max(now + 14 * 864e5, s.wedding.date + 2 * 864e5)] : [now - 864e5, now + 14 * 864e5]);
+/**
+ * La fenêtre où les conflits sont regardés.
+ *
+ * En mode mariage, elle couvre le jour J — y compris quand il est passé. Avant,
+ * la borne haute était `date + 2 j` et la borne basse `now − 1 j` : le lendemain
+ * du mariage, la journée n'était plus dans la fenêtre, et les conflits de ce qui
+ * a coincé devenaient invisibles. Or c'est précisément le moment où l'on veut
+ * pouvoir les regarder puis les assumer, avec leur raison.
+ */
+export const conflictWindow = (s: Settings, now = Date.now()): [number, number] => {
+  if (s.universe === 'wedding' && s.wedding) return [Math.min(now - 864e5, s.wedding.date - 864e5), Math.max(now + 14 * 864e5, s.wedding.date + 2 * 864e5)];
+  return [now - 864e5, now + 14 * 864e5];
+};
 export const inU = (x: { universe?: Universe }, u?: Universe) => (x.universe || 'life') === (u || 'life');
 export const baseId = (key: string) => key.split('@')[0];
 
@@ -18,6 +30,23 @@ export function isLocked(m: Moment, people: Record<string, Person>): { locked: b
   if (acc.length) return { locked: true, who: acc.map((p) => people[p.personId]?.name ?? 'un participant') };
   if (m.shareCode && !m.shareOwner && m.sharePerm === 'read') return { locked: true, who: ['le propri\u00e9taire du moment'] };
   return { locked: false, who: [] };
+}
+
+/**
+ * Les risques assumés : un conflit que l'on choisit de ne pas résoudre.
+ *
+ * Le moteur le voit toujours (il ne ment jamais sur l'état des données) mais il
+ * le signale comme assumé, avec sa raison, et ne le propose plus à la résolution.
+ * Aucun conflit n'est masqué : seul son statut change.
+ */
+export interface ConflictWithState extends Conflict { assumed?: Assumed }
+
+export function markAssumed(list: Conflict[], data: Data): ConflictWithState[] {
+  return list.map((c) => {
+    const m = data.moments[baseId(c.a)] || (c.b ? data.moments[baseId(c.b)] : undefined);
+    const a = (m?.assumed || []).find((x) => x.id === c.id || x.id === c.id.split(':').slice(0, 2).join(':'));
+    return a ? { ...c, assumed: a } : c;
+  });
 }
 
 export function findConflicts(data: Data, s: Settings, from: number, to: number): Conflict[] {
@@ -81,7 +110,39 @@ export function findConflicts(data: Data, s: Settings, from: number, to: number)
       if (ov) out.push({ id: `p:${i.key}:${pt.personId}`, type: 'participant', a: i.key, hard: false, at: i.start, end: Math.min(i.end, i.start + 36e5), message: `${data.people[pt.personId]?.name ?? 'Un participant'} est indisponible pendant ${dur(Math.min(ov.end, i.end) - Math.max(ov.start, i.start))} de \u00ab ${i.m.title} \u00bb.` });
     }
   }
+  /* Les conditions déclarées sur un moment ne sont pas décoratives : tant qu'une
+     condition n'est pas remplie, le moment porte un risque explicite. Volontairement
+     `hard: false` — une condition est un état du futur, pas une erreur : elle informe
+     et empêche le déplacement automatique, elle n'interdit pas d'agir. */
+  for (const i of inst) {
+    const pending = i.m.conditions.filter((c) => !c.met);
+    if (!pending.length) continue;
+    out.push({
+      id: `k:${i.key}`, type: 'condition', a: i.key, hard: false, at: i.start, end: i.end,
+      message: `${pending.length > 1 ? 'Conditions non remplies' : 'Condition non remplie'} pour « ${i.m.title} » : ${pending.map((c) => c.text).join(' · ')}.`,
+    });
+  }
   return out.sort((x, y) => x.at - y.at);
+}
+
+/**
+ * Une condition non remplie protège un moment comme un engagement : elle exprime
+ * une dépendance réelle (« le contrat doit être signé avant »). Le moteur propose
+ * alors à l'utilisateur de la lever, plutôt que de déplacer un moment qui n'est
+ * pas encore prêt.
+ */
+export const isConditionned = (m: Moment) => m.conditions.some((c) => !c.met);
+
+/**
+ * Le nombre de conditions non remplies sur la fenêtre que le moteur analyse.
+ * Une seule source de vérité : la pastille de la pilule et le contenu de la fiche
+ * « À risque » lisent la même fenêtre, sinon elles se contredisent.
+ */
+export function pendingConditions(data: Data, s: Settings): { count: number; ids: string[] } {
+  const w = conflictWindow(s);
+  const inst = instancesIn(own(data, s.universe || 'life'), w[0], w[1], s.tz);
+  const ids = [...new Set(inst.filter((i) => !i.m.isDemo && isConditionned(i.m)).map((i) => i.id))];
+  return { count: inst.reduce((n, i) => (i.m.isDemo ? n : n + i.m.conditions.filter((c) => !c.met).length), 0), ids };
 }
 
 /** Free windows (me + optional persons) inside availability hours. */
@@ -140,12 +201,19 @@ export function planMove(data: Data, s: Settings, id: string, occ: number | unde
   const changes = new Map<string, Change>();
   const notes: string[] = [];
   const lk0 = isLocked(base, data.people);
+  const conditionned0 = isConditionned(base);
   const confirmPeople: string[] = [];
   const now = Date.now();
   let primary: Moment;
   const stamp = (m: Moment, extra: Partial<Moment> = {}): Moment => ({ ...m, updatedAt: now, ...extra });
   if (base.owner === 'me' && lk0.locked) {
     confirmPeople.push(...lk0.who);
+  }
+  /* Un moment conditionné n'est pas déplacé en silence : la note dit pourquoi, et
+     la décision reste humaine. On ne bloque pas — on empêche l'automatisme. */
+  if (conditionned0) {
+    const pending = base.conditions.filter((c) => !c.met).map((c) => c.text);
+    notes.push(`Ce moment porte ${pending.length > 1 ? 'des conditions non remplies' : 'une condition non remplie'} (${pending.join(' · ')}) : vérifiez qu’elle est toujours valable à la nouvelle heure.`);
   }
   const reopen = (m: Moment): Partial<Moment> => lk0.locked && base.owner === 'me' ? {
     status: 'tentative', participants: m.participants.map((p) => (p.rsvp === 'accepted' ? { ...p, rsvp: 'pending' as const } : p)),

@@ -34,7 +34,7 @@ function MusicDial({ cues, d0, t, sel, onSel, laneIds, people, tz, h12 }: { cues
         const len = (((a1 - a0) * Math.PI) / 180) * r; const n = Math.max(4, Math.min(100, Math.floor(len / 3.8))); const bars = waveBars(c.id, n); const sil = s.kind === 'silence'; const amb = s.kind === 'ambience';
         const avR = 10.5; const avOn = !!art && len > 44; const p0 = pt(r, a0 % 360); const cid = `mdav-${c.id}`;
         return (
-          <g key={c.id} role="button" tabIndex={0} aria-label={`${c.title}, ${fmtTime(c.start, tz, h12)}`} onClick={() => onSel(c.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSel(c.id)} style={{ cursor: 'pointer' }} opacity={sel && !on ? 0.5 : 1}>
+          <g key={c.id} role="button" tabIndex={0} aria-label={`${c.title}, ${fmtTime(c.start, tz, h12)}${c.status === 'tentative' ? ', proposé, non confirmé' : ''}`} onClick={() => onSel(c.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSel(c.id)} style={{ cursor: 'pointer' }} opacity={sel && !on ? 0.5 : 1}>
             <path d={arcD(r, a0 % 360, (a0 % 360) + (a1 - a0))} fill="none" stroke="transparent" strokeWidth={LT + 10} />
             {on && <path d={arcD(r, a0 % 360, (a0 % 360) + (a1 - a0))} fill="none" stroke="#fff" strokeWidth={LT + 5} strokeLinecap="round" />}
             <path d={arcD(r, a0 % 360, (a0 % 360) + (a1 - a0))} fill="none" stroke={col} strokeWidth={LT} strokeLinecap="round" strokeOpacity={sil ? 0.4 : 1} strokeDasharray={c.status === 'tentative' ? '6 4' : undefined} />

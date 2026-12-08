@@ -12,6 +12,7 @@ import type { LiveState, Moment, Person, WeddingCfg } from '../lib/types';
 import { GLYPH } from './Dial';
 import { Avatar, SimBadge } from './Wedding';
 import ProposalModal from './ProposalModal';
+import { printFiche } from '../lib/fiche';
 
 type DrawerId = null | 'delay' | 'team' | 'guests' | 'travel' | 'planb' | 'memory' | 'journal' | 'info' | 'moment';
 const EMPTY: LiveState = { checkins: {}, headcount: {}, log: [] };
@@ -35,6 +36,69 @@ function useWin() {
 }
 
 const Pill = ({ c, children }: { c: string; children: React.ReactNode }) => <span className="inline-flex items-center gap-1.5 text-[0.82rem] font-medium rounded-full px-2.5 py-0.5" style={{ background: `color-mix(in srgb, ${c} 18%, transparent)`, color: c }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />{children}</span>;
+
+/**
+ * LE PASSÉ RÉEL — la seule chose que la journée produit, et que rien ne peut
+ * reconstituer après. Une question, posée une fois, sur le moment lui-même :
+ * « ça s'est passé comme prévu ? ».
+ *
+ * Trois gestes, aucun formulaire :
+ *  - comme prévu  → `lived` = les horaires prévus ;
+ *  - décalé       → on demande seulement l'heure réelle de début (minutes) ;
+ *  - annulé       → `lived` retiré, le moment redevient « non vécu » (et non « perdu »).
+ *
+ * Le vécu n'est jamais déduit : il est déclaré. C'est cette déclaration qui
+ * alimente le replay, `livedOf()`, la mémoire vivante et le livre de vie.
+ */
+function LivedPanel({ m, now }: { m: Moment; now: number }) {
+  const A = useApp.getState;
+  const [late, setLate] = useState<number | null>(null);
+  const ended = m.end <= now;
+  const lv = m.lived;
+  const write = (v: Moment['lived'], label: string) => A().updateMoment(m.id, { lived: v }, label);
+  const asPlanned = () => write({ start: m.start, end: m.end, at: Date.now() }, `Vécu : « ${m.title} » comme prévu`);
+  const shift = (min: number) => write({ start: m.start + min * 60000, end: m.end + min * 60000, at: Date.now() }, `Vécu : « ${m.title} » décalé de ${min} min`);
+  const clear = () => write(undefined, `Vécu retiré : « ${m.title} »`);
+
+  if (lv) {
+    const d = Math.round((lv.start - m.start) / 60000);
+    return (
+      <div className="card space-y-2">
+        <div className="flex items-center gap-2 flex-wrap"><Pill c="#86efac">Vécu</Pill><span className="tabular-nums text-[1.02rem]">{fmtTime(lv.start, useApp.getState().settings.tz)} – {fmtTime(lv.end, useApp.getState().settings.tz)}</span>{d !== 0 && <span className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>{d > 0 ? `+${d}` : d} min par rapport au prévu</span>}</div>
+        <p className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>C’est ce horaire qui entre dans le replay, la mémoire vivante et le livre. Le prévu reste consultable.</p>
+        <button className="btn-ghost !py-1.5 !px-3 text-[0.9rem]" onClick={clear}>Ce n’est pas ce qui s’est passé</button>
+      </div>
+    );
+  }
+
+  if (!ended) {
+    return (
+      <div className="card space-y-1">
+        <div className="flex items-center gap-2"><Pill c="#93c5fd">Prévu</Pill></div>
+        <p className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>Ce moment n’a pas encore eu lieu. Le vécu se déclarera une fois terminé — jamais par déduction.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card space-y-2.5">
+      <div className="lbl">Ça s’est passé comme prévu ?</div>
+      <div className="flex flex-wrap gap-2">
+        <button className="chip" onClick={asPlanned}><Check size={13} className="inline -mt-0.5 mr-1" />Comme prévu</button>
+        <button className={`chip ${late !== null ? 'chip-on' : ''}`} onClick={() => setLate(late === null ? 15 : null)}><Timer size={13} className="inline -mt-0.5 mr-1" />Décalé</button>
+        <button className="chip" onClick={clear} style={{ color: 'var(--dim)' }}>Pas eu lieu</button>
+      </div>
+      {late !== null && (
+        <div className="space-y-2">
+          <div className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>de combien de minutes, en réalité ?</div>
+          <div className="flex flex-wrap gap-1.5">{[-30, -15, -5, 5, 10, 15, 30, 45, 60].map((x) => <button key={x} className={`chip ${late === x ? 'chip-on' : ''}`} onClick={() => setLate(x)}>{x > 0 ? `+${x}` : x} min</button>)}</div>
+          <button className="btn-solid w-full" onClick={() => shift(late)}>Enregistrer le décalage</button>
+        </div>
+      )}
+      <p className="text-[0.88rem]" style={{ color: 'var(--dim)' }}>Rien n’est modifié dans votre programme : seul le souvenir de ce qui a eu lieu est ajouté.</p>
+    </div>
+  );
+}
 
 function Drawer({ title, kicker, onClose, side, children }: { title: string; kicker: string; onClose: () => void; side: boolean; children: React.ReactNode }) {
   return (
@@ -181,6 +245,7 @@ export default function LiveDay() {
       return <>
         <div className="card space-y-2"><div className="serif text-[1.35rem] leading-snug">{m.title}</div><div className="text-[1.05rem] tabular-nums">{fmtTime(m.start, tz)} – {fmtTime(m.end, tz)} <span style={{ color: 'var(--dim)' }}>· {dur(m.end - m.start)}</span></div>{m.location && <div style={{ color: 'var(--dim)' }}>{m.location}</div>}{m.simulated && <Pill c="#a9b8ff">Trajet simulé</Pill>}{m.description && <p className="text-[0.98rem]" style={{ color: 'var(--dim)' }}>{m.description}</p>}</div>
         {ppl.length > 0 && <div className="flex flex-wrap gap-3">{ppl.map((p) => <span key={p.id} className="inline-flex items-center gap-2"><Avatar p={p} size={36} /><span className="text-[0.98rem]">{p.company || p.name}</span></span>)}</div>}
+        <LivedPanel m={m} now={now} />
         {m.tasks.length > 0 && <div className="card space-y-2"><div className="lbl">Tâches · {m.tasks.filter((t) => t.done).length}/{m.tasks.length}</div>{m.tasks.map((t) => <button key={t.id} onClick={() => A().updateMoment(m.id, { tasks: m.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) }, `Live · tâche : ${t.text}`)} className="w-full flex items-center gap-3 text-left py-1"><span className="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style={{ background: t.done ? 'var(--accent)' : 'var(--glass-2)' }}>{t.done && <Check size={16} />}</span><span className={t.done ? 'line-through opacity-60' : ''}>{t.text}</span></button>)}</div>}
         <button className="btn-ghost w-full" onClick={() => { A().setHorsLoge(false); A().reveal(m.id); }}>Ouvrir la fiche complète</button>
       </>;
@@ -262,6 +327,10 @@ export default function LiveDay() {
       <div className="card space-y-2"><div className="lbl" style={{ color: 'var(--glow)' }}>Démonstration</div>{['Camille & Gabriel, invités, prestataires, lieux et budget', 'Heure de répétition (mode « Simulation »)', 'Durées de trajet : calculées, pas mesurées', 'Numéros de téléphone et adresses e-mail'].map((x) => <div key={x} className="flex gap-2"><span className="w-1.5 h-1.5 rounded-full mt-2.5 shrink-0" style={{ background: 'var(--glow)' }} />{x}</div>)}</div>
       <div className="card space-y-2"><div className="lbl" style={{ color: '#fcd34d' }}>Non connecté</div>{['Géolocalisation des prestataires ou des invités', 'Messagerie, SMS et e-mail', 'Intelligence artificielle : les propositions viennent du moteur de causalité, par règles'].map((x) => <div key={x} className="flex gap-2"><X size={17} className="shrink-0 mt-1" style={{ color: '#fcd34d' }} />{x}</div>)}</div>
       {wakeOk ? <button className="btn-ghost w-full" onClick={() => setWake(!wake)} aria-pressed={wake}>{wake ? 'Écran maintenu allumé · désactiver' : 'Garder l’écran allumé'}</button> : <p className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>Maintien de l’écran allumé non pris en charge par ce navigateur.</p>}
+      <button className="btn-ghost w-full" onClick={() => { const W = useApp.getState().settings.wedding; if (W && !printFiche(useApp.getState().data, useApp.getState().settings, W)) A().toast('La fenêtre d’impression a été bloquée : autorisez les fenêtres pour imprimer la fiche.', { essential: true }); }}>
+        <BookOpen size={16} className="inline mr-2 -mt-0.5" />Imprimer la fiche du Jour J
+      </button>
+      <p className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>Une page A4 : le déroulé, les lieux, les prestataires, la légende des états et les hypothèses. Elle porte une empreinte : si le programme change, vous saurez laquelle circule.</p>
       <button className="btn-ghost w-full" onClick={resetSim}><RotateCcw size={16} className="inline mr-2 -mt-0.5" />Réinitialiser la simulation et le journal</button>
     </>;
     return null;

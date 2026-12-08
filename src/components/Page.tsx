@@ -8,7 +8,7 @@ export default function Page({ kicker, title, onClose, children, wide, footer, c
   return (
     <motion.div initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.99 }} transition={{ duration: 0.28, ease: 'easeOut' }}
       className="page fixed inset-0 z-40 overflow-y-auto" style={pageStyle} role="dialog" aria-label={title}>
-      <div className="mx-auto px-5 sm:px-8 md:pl-[4.5rem] pt-[5.4rem] sm:pt-[6.4rem] pb-28" style={{ maxWidth: wide ? 1120 : 840 }}>
+      <div className="mx-auto px-5 sm:px-8 pt-[5.4rem] sm:pt-[6.4rem] pb-28" style={{ maxWidth: wide ? 1120 : 840 }}>
         <button onClick={onClose} className="inline-flex items-center gap-2 text-[0.95rem] mb-5 opacity-70 hover:opacity-100 transition" style={{ color: 'var(--fg)' }}><ArrowLeft size={18} />{t(closeLabel)}</button>
         <div className="mb-8">
           <div className="kicker">{kicker}</div>

@@ -85,7 +85,7 @@ function Lobby({ go }: { go: (t: 'poster' | 'countdown' | 'minisite') => void })
       <section className="relative w-full overflow-hidden text-white" style={{ minHeight: 'min(100vh, 64rem)', background: '#1a0f0a' }} aria-label="Votre mariage">
         <img src="/dream/couple-sunset.jpg" alt="" className="absolute inset-0 w-full h-full object-cover kenburns" style={{ objectPosition: '68% 40%' }} />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(8,4,4,.78), rgba(8,4,4,.32) 55%, rgba(8,4,4,.05)), linear-gradient(rgba(8,4,4,.4), transparent 28%, transparent 52%, rgba(8,4,4,.82))' }} />
-        <div className="relative mx-auto w-full px-5 sm:px-10 md:pl-[4.5rem] flex flex-col" style={{ maxWidth: 1240, minHeight: 'min(100vh, 64rem)', paddingTop: '6.6rem', paddingBottom: '2.4rem' }}>
+        <div className="relative mx-auto w-full px-5 sm:px-10 flex flex-col" style={{ maxWidth: 1240, minHeight: 'min(100vh, 64rem)', paddingTop: '6.6rem', paddingBottom: '2.4rem' }}>
           <div className="flex-1 flex items-center justify-between gap-10">
             <div className="max-w-5xl min-w-0 space-y-6">
               <div className="text-[0.76rem] sm:text-[0.82rem] tracking-[.34em] uppercase opacity-90">{real ? 'Votre monde' : 'Démonstration · Camille & Gabriel'}</div>

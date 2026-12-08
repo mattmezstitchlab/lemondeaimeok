@@ -1,6 +1,7 @@
 /* FOREVER — logique pure. Aucun souvenir n'est inventé : tout vient des moments, médias, contributions et capsules enregistrés. */
 import type { Book, BookChapter, BookTheme, Capsule, Data, ForeverCfg, Media, Moment, Person, Settings, Track, Transmission, Venue, WeddingCfg } from './types';
 import { dayStart, fmt, fmtLong, parts, zoned } from './tz';
+import { uid } from './types';
 
 export const DAY = 864e5;
 export const THEMES: { id: BookTheme; label: string; hint: string }[] = [
@@ -48,7 +49,16 @@ export const VIS_LABEL = { private: 'Privé · vous seul·e', shared: 'Partagé 
 export const KIND_LABEL = { photo: 'Photographie', video: 'Vidéo', audio: 'Enregistrement', text: 'Texte', moment: 'Moment marquant' } as const;
 
 /* ---------------- horaires réellement vécus ---------------- */
-export const livedOf = (m: Moment) => (m.lived ? { start: m.lived.start, end: m.lived.end, lived: true } : { start: m.start, end: m.end, lived: false });
+/**
+ * Le vécu d'un moment, et son degré de preuve.
+ *
+ * `lived: true`  → déclaré : quelqu'un a dit ce qui s'est passé.
+ * `lived: false` → seule l'intention existe ; les horaires renvoyés sont ceux du
+ *                  PROGRAMME, pas des faits. Les surfaces qui affichent cela
+ *                  doivent le dire (« prévu »), jamais le présenter comme vécu.
+ */
+export const livedOf = (m: Moment): { start: number; end: number; lived: boolean } =>
+  m.lived ? { start: m.lived.start, end: m.lived.end, lived: true } : { start: m.start, end: m.end, lived: false };
 export function dayMoments(data: Data, W: WeddingCfg, tz: string): Moment[] {
   const d0 = dayStart(W.date, tz); return Object.values(data.moments).filter((m) => m.universe === 'wedding' && m.owner === 'me' && (m.ring || 'moments') === 'moments' && m.start >= d0 - 2 * 36e5 && m.start < d0 + 36 * 36e5).sort((a, b) => a.start - b.start);
 }
@@ -92,7 +102,12 @@ export function bucketsFor(scale: number, sp: { start: number; end: number }, me
 }
 export function lifeBounds(mems: Memory[], people: Person[]): { first: number; last: number } | null {
   const ts = mems.map((m) => m.ts); const b = people.map((p) => p.born).filter((x): x is number => !!x); if (!ts.length && !b.length) return null;
-  return { first: Math.min(...ts, ...(b.length ? [Date.UTC(Math.min(...b), 0, 1)] : [])), last: Math.max(...ts) };
+  /* Sans souvenir, l'étendue est encore celle des naissances connues : on ne l'affiche
+     pas vide parce qu'aucune mémoire n'a encore été déposée. */
+  const birth = b.length ? Math.min(...b) : null;
+  const first = Math.min(...ts, ...(birth ? [Date.UTC(birth, 0, 1)] : []));
+  const last = ts.length ? Math.max(...ts) : (b.length ? Date.UTC(Math.max(...b) + 1, 0, 1) : first);
+  return { first, last: Math.max(last, first) };
 }
 
 /* ---------------- capsules ---------------- */
@@ -133,6 +148,52 @@ export function sharedMoments(ids: string[], data: Data, W?: WeddingCfg): Moment
 }
 
 /* ---------------- livre de vie ---------------- */
+/**
+ * Composer le livre à partir des souvenirs.
+ *
+ * Le livre était un objet à remplir à la main : aucune fonction ne produisait de
+ * chapitre, donc `printBook` et l'archive écrivaient un livre vide. On n'ajoute
+ * aucun moteur : `memoriesOf` classe déjà, `memoryImage` choisit déjà les images.
+ * On range seulement les souvenirs dans les thèmes qui existent déjà.
+ *
+ * Règle de reprise : un chapitre déjà présent (même thème) n'est pas dupliqué ;
+ * les souvenirs déjà placés ailleurs ne sont pas déplacés. On complète, on n'écrase pas.
+ */
+export function composeBook(book: Book, data: Data): Book {
+  const mems = memoriesOf(data).filter((m) => m.kind === 'photo' || m.kind === 'video' || m.kind === 'audio' || m.kind === 'text' || m.kind === 'moment');
+  const placed = new Set(book.chapters.flatMap((c) => c.items.map((i) => i.ref)));
+  const free = mems.filter((m) => !placed.has(m.ref));
+  if (!free.length) return book;
+  const byTheme = new Map<BookTheme, string[]>();
+  for (const m of free) {
+    const t = themeOfMemory(m, data);
+    const list = byTheme.get(t) || []; list.push(m.ref); byTheme.set(t, list);
+  }
+  const chapters = [...book.chapters];
+  for (const [theme, refs] of byTheme) {
+    const ex = chapters.find((c) => c.theme === theme);
+    const items = refs.map((ref) => ({ ref, caption: memoryByRef(data, ref)?.title || '' }));
+    if (ex) ex.items = [...ex.items, ...items];
+    else chapters.push({ id: uid(), title: THEMES.find((t) => t.id === theme)?.label || 'Chapitre', theme, items });
+  }
+  return { ...book, chapters };
+}
+
+/** Le thème d'un souvenir, lu dans ce que la personne a déjà écrit — jamais inventé. */
+export function themeOfMemory(m: Memory, data: Data): BookTheme {
+  const cu = (m.moment as Moment & { context?: string }).context || '';
+  const hay = `${m.title} ${m.text || ''} ${m.moment.description || ''} ${m.moment.location || ''} ${m.moment.project || ''} ${cu}`.toLowerCase();
+  const venue = (m.venueId && (data as Data & { settings?: { wedding?: { venues?: Venue[] } } }).settings?.wedding?.venues?.find((v) => v.id === m.venueId)?.kind) || '';
+  if (m.moment.universe === 'wedding' || /mariage|c茅r茅monie|cérémonie|vœu|voeu|honneur/.test(hay + ' ' + venue)) return 'mariage';
+  if (/anniversaire|anniv|birthday/.test(hay)) return 'anniversaires';
+  if (/voyage|lune de miel|france|italie|japon|séjour|sejour|vacances|hôtel|hotel|vol |train/.test(hay)) return 'voyages';
+  if (/naissance|bébé|bebe|enfant|famille|parent|maman|papa|mère|mère|frère|sœur|soeur|filleul/.test(hay)) return 'famille';
+  if (/rencontre|première fois|premiere fois|premier regard|hasard|est arrivé/.test(hay)) return 'rencontre';
+  if (/création|creation|œuvre|oeuvre|projet|écrit|ecrit|album|film|maison/.test(hay)) return 'creations';
+  if (/transmettre|testament|héritage|heritage|lettre|capsule|plus tard/.test(hay)) return 'transmettre';
+  return 'histoire';
+}
+
 export function chaptersOrdered(book: Book, data: Data): BookChapter[] {
   if (book.order === 'manual') return [...book.chapters];
   if (book.order === 'theme') return [...book.chapters].sort((a, b) => THEMES.findIndex((t) => t.id === a.theme) - THEMES.findIndex((t) => t.id === b.theme));

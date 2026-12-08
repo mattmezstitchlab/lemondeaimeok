@@ -4,6 +4,7 @@ import { DrawPad, VoiceRecorder } from './Capture';
 import { countdown, type SiteSnap } from '../lib/dream';
 import { fmtDay, fmtTime } from '../lib/tz';
 import type { SourceKind } from '../lib/types';
+import { SOURCE, embedOf } from '../lib/soundtrack';
 
 const SERIF = "'Didot','Bodoni 72','Playfair Display',Georgia,'Times New Roman',serif";
 const pad2 = (n: number) => String(n).padStart(2, '0');

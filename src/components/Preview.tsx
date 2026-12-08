@@ -70,8 +70,11 @@ export function Film({ P, readOnly, onClose, owner }: { P: PData; readOnly: bool
   const dawn = Math.min(light.times.sunrise ? light.times.sunrise - 35 * 60000 : S, S);
 
   /* temps */
-  const [stage, setStage] = useState<'intro' | 'film'>('intro'); const [step, setStep] = useState(0);
-  const [t, setT] = useState(dawn); const [playing, setPlaying] = useState(false); const [speed, setSpeed] = useState(60); const [dir, setDir] = useState<1 | -1>(1);
+  /* Un replay ne se présente pas : il commence au film. L'intro reste pour la simulation. */
+  const [stage, setStage] = useState<'intro' | 'film'>(P.replay ? 'film' : 'intro'); const [step, setStep] = useState(P.replay ? 2 : 0);
+  /* Au replay, on se pose à la première scène plutôt qu'au lever du soleil :
+     on ouvre sur ce qui a eu lieu, pas sur une journée vide. */
+  const [t, setT] = useState(P.replay ? (view.scenes[0]?.start ?? S) : dawn); const [playing, setPlaying] = useState<boolean>(!!P.replay); const [speed, setSpeed] = useState(60); const [dir, setDir] = useState<1 | -1>(1);
   const [drawer, setDrawer] = useState<DrawerId>(null); const [wx, setWx] = useState<SceneId>('clear'); const [wxK, setWxK] = useState(0.7);
   const pendingProposal = useApp((s) => s.proposal); const proposalOpen = !!owner && !!pendingProposal;
   const running = stage === 'film' && playing && !drawer && !proposalOpen;
@@ -122,7 +125,8 @@ export function Film({ P, readOnly, onClose, owner }: { P: PData; readOnly: bool
     if (ss.kind === 'before' || ss.kind === 'after' || ss.kind === 'travel') out.push({ text: line });
     return out;
   }, [line, ss, t, conflicts, persona.flags.conflicts]); // eslint-disable-line react-hooks/exhaustive-deps
-  const main = ss.main; const venue = P.venues.find((v) => v.id === (main?.venueId ?? ss.next?.venueId));
+  /* Au replay, ce qui n'est pas prouvé vécu n'est pas raconté (cf. replayHidden). */
+  const main = P.replay && ss.main?.replayHidden ? null : ss.main; const venue = P.venues.find((v) => v.id === (main?.venueId ?? ss.next?.venueId));
   const music = main?.music; const guests = main && persona.flags.travel !== undefined ? guestCount(P, main) : 0;
   const equipNames = (main?.equipIds || []).map((id) => P.equipment.find((e) => e.id === id)?.name).filter(Boolean) as string[];
   const doneTasks = main?.tasks.filter((x) => x.done).length ?? 0;
@@ -249,7 +253,16 @@ export function Film({ P, readOnly, onClose, owner }: { P: PData; readOnly: bool
                   {silent ? <p className="text-[0.9rem] opacity-85">Silence volontaire : la musique s’arrête pour ce moment.</p> : cueTrk.length ? cueTrk.slice(0, 1).map((x) => <TrackListen key={x.id} t={x} compact />) : <p className="text-[0.88rem] opacity-80">{cue.sound.status === 'free' ? 'Liberté artistique : aucun titre imposé.' : 'Aucun morceau choisi pour l’instant.'} Aucun son n’est inventé pour cette intervention.</p>}
                   {!sound && playUrl && <p className="text-[0.8rem] opacity-75">Activez le son (icône haut-parleur) pour que la musique accompagne la lecture, ou écoutez-la ci-dessus.</p>}
                 </div>)}
-              {P.replay && main && <ReplayLayer m={main} lived={!!P.replay.lived[main.id]} tz={tz} h12={h12} planned={undefined} />}
+              {P.replay && main && (() => {
+                const lv = P.replay?.lived[main.id];
+                /* L'écart n'apparaît que s'il existe : « prévu 15:00 » n'a de sens
+                   que face à un horaire réel qui en diffère. */
+                const planned = lv && (lv.start !== main.start || lv.end !== main.end) ? { start: main.start, end: main.end } : undefined;
+                /* Le composant affiche les horaires du moment : au replay, ce sont
+                   ceux qui ont réellement eu lieu, pas ceux du programme. */
+                const m = lv ? { ...main, start: lv.start, end: lv.end } : main;
+                return <ReplayLayer m={m} lived={!!lv} tz={tz} h12={h12} planned={planned} />;
+              })()}
               {main?.description && ss.kind === 'scene' && !mobile && <p className="mt-3 max-w-[40rem] text-[1.05rem] leading-snug opacity-90" style={{ textShadow: shadow }}>{main.description}</p>}
               {persona.flags.equip && equipNames.length > 0 && !mobile && <div className="mt-2 text-[0.92rem] opacity-80" style={{ textShadow: shadow }}>Matériel : {equipNames.join(' · ')}</div>}
               {people.length > 0 && (
@@ -366,7 +379,7 @@ export function Film({ P, readOnly, onClose, owner }: { P: PData; readOnly: bool
 const isProv = (p: Persona) => ['photographer', 'musician', 'caterer'].includes(p.role);
 
 /* ---------------------------------------------------------------- propriétaire : données du moteur existant */
-export default function PreviewOwner() {
+export default function PreviewOwner({ replay = false }: { replay?: boolean }) {
   const A = useApp.getState;
   const data = useApp((s) => s.data), st = useApp((s) => s.settings), pv = useApp((s) => s.preview), proposal = useApp((s) => s.proposal);
   const [drafts, setD] = useState<Draft[]>(() => getDrafts()); const [activeId, setActiveId] = useState<string | null>(null);
@@ -375,12 +388,20 @@ export default function PreviewOwner() {
   const baseData = useMemo(() => { if (!pv) return data; const moments = { ...data.moments }; for (const [k, v] of Object.entries(pv)) { if (v) moments[k] = v; else delete moments[k]; } return { ...data, moments }; }, [data, pv]);
   const effData = useMemo(() => (active ? overlay(baseData, active.plan) : baseData), [baseData, active]);
   const Pbase = useMemo(() => buildPData(data, st), [data, st]);
-  const P = useMemo(() => buildPData(effData, st), [effData, st]);
+  const P0 = useMemo(() => buildPData(effData, st), [effData, st]);
+  /* Replay : on ne regarde que ce qui a eu lieu. Un moment sans vécu sort du film —
+     c'est la conséquence visible de la grammaire temporelle, pas une option. */
+  const P = useMemo(() => {
+    if (!replay || !P0) return P0;
+    const rl = P0.replay?.lived;
+    if (!rl) return P0;
+    return { ...P0, moments: P0.moments.map((m) => (rl[m.id] ? m : { ...m, replayHidden: true })) };
+  }, [P0, replay]);
   const conflicts = useMemo(() => { if (!P) return []; const d0 = dayStart(P.date, P.tz); return findConflicts(effData, st, d0, d0 + 30 * 36e5).filter((c) => c.hard); }, [effData, st, P]);
   const pending = useMemo(() => (proposal ? proposal.changes.filter((c) => c.tag !== 'primary' && c.after).map((c) => (c.after as Moment).title) : []), [proposal]);
   useEffect(() => { if (activeId && !drafts.some((d) => d.id === activeId)) setActiveId(null); }, [drafts, activeId]);
   if (!P || !Pbase) return null;
-  const close = () => A().setFilm(false);
+  const close = () => (replay ? A().setReplay(false) : A().setFilm(false));
   const validate = (d: Draft) => { A().setProposal(d.plan, `Scénario validé : ${d.name}`); A().applyProposal(); upd(drafts.filter((x) => x.id !== d.id)); setActiveId(null); A().toast('Brouillon validé : aucune réservation, notification ni modification contractuelle n’a été déclenchée.', { essential: true }); };
   const owner: OwnerBits = {
     conflicts, pending, draft: active,
@@ -402,5 +423,7 @@ export default function PreviewOwner() {
       share: () => <SharePanel P={Pbase} st={st} />,
     },
   };
+  /* Le replay est une lecture : aucune proposition, aucun scénario, aucune écriture. */
+  if (replay) return <Film P={P} readOnly onClose={close} />;
   return <Film P={P} readOnly={false} onClose={close} owner={owner} />;
 }

@@ -1,0 +1,9 @@
+# AIME — avant-première.
+#
+# Le site n'est pas encore ouvert au public : aucune inscription réelle
+# n'est possible tant que le backend n'est pas opérationnel.
+# Retirer les deux lignes « Disallow » le jour de l'ouverture.
+User-agent: *
+Disallow: /
+
+Sitemap: https://lemondeaime.com/sitemap.xml
