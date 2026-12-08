@@ -30,6 +30,7 @@ import Sky from '../components/Sky';
 import { PeopleSheet, ProfileSheet, MapSheet, BudgetSheet, ScenariosSheet, ModeBar, UniverseToggle } from '../components/Wedding';
 import DreamPage from '../components/Dream';
 import WeddingHome from '../components/WeddingHome';
+import SeatingSheet from '../components/SeatingSheet';
 import ForeverPage from '../components/Forever';
 import SoundtrackPage from '../components/Soundtrack';
 import PreviewOwner, { Film } from '../components/Preview';
@@ -125,6 +126,7 @@ export default function Scene({ id, interactive }: { id: SceneId; interactive: b
     case 's-account': return <EnveloppePanel p="account" Composant={AccountSheet} />;
     case 's-spaces': return <EnveloppePanel p="spaces" Composant={SpacesSheet} />;
     case 's-people': return <EnveloppePanel p="people" Composant={PeopleSheet} mariage actif={interactive} />;
+    case 's-seating': return <EnveloppePanel p="seating" Composant={SeatingSheet} mariage actif={interactive} />;
     case 's-person': return <FichePersonne />;
     case 's-map': return <EnveloppePanel p="map" Composant={MapSheet} mariage actif={interactive} />;
     case 's-budget': return <EnveloppePanel p="budget" Composant={BudgetSheet} mariage actif={interactive} />;
