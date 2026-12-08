@@ -46,3 +46,10 @@ jobs:
           test "$(grep -c '^erreurs console : aucune$' "$RUNNER_TEMP/aime-verify.log")" -eq 4
       - name: Type-check preproduction Worker
         run: npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --lib ES2022,DOM worker/index.ts
+      - name: Validate Cloudflare bundle (dry run only)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          npx --yes wrangler@4.92.0 deploy --config wrangler.toml --dry-run --outdir "$RUNNER_TEMP/aime-worker-dry-run"
+          test -d "$RUNNER_TEMP/aime-worker-dry-run"
