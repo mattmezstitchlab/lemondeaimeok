@@ -163,7 +163,9 @@ export default function App() {
   /* Le cadran prend la place que lui laissent la barre et la pilule, et rien
      de moins. Les 24 unités retirées ici correspondent au seul débordement
      voulu du disque (le halo et la légende de bord). */
-  const geom = cadranGeom({ w, h, chromeTop: 0, chromeBottom: 0, art });
+  const measuredW = w > 0 ? w : Math.max(220, window.innerWidth - (desktop && proposal && !art ? 470 : 0));
+  const measuredH = h > 0 ? h : Math.max(220, window.innerHeight - (art ? 0 : (desktop ? 74 : 118) + (footerH || 108)));
+  const geom = cadranGeom({ w: measuredW, h: measuredH, chromeTop: 0, chromeBottom: 0, art });
   const size = Math.max(220, geom.size - (art ? 0 : 24));
   const scale = Math.round(zoom);
   const focus = useApp((s) => s.focus);
@@ -188,8 +190,8 @@ export default function App() {
       {!homeVisible && !art && !film && <AimeBar />}
 
       {/* dial area */}
-      <div ref={areaRef} inert={homeVisible} aria-hidden={homeVisible || undefined} className="absolute" style={{ zIndex: 0, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
-        <div className="w-full h-full flex items-center justify-center">{w > 0 && <Dial size={size} />}</div>
+      <div ref={areaRef} inert={homeVisible} aria-hidden={homeVisible || undefined} className="absolute" style={{ position: 'absolute', zIndex: 1, isolation: 'isolate', top: art ? 0 : desktop ? 74 : 118, left: 0, right: art ? 0 : desktop && proposal ? 470 : 0, bottom: art ? 0 : footerH, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }} onClick={() => art && A().setArt(false)}>
+        <div className="w-full h-full flex items-center justify-center">{!homeVisible && <Dial size={size} />}</div>
       </div>
 
 
