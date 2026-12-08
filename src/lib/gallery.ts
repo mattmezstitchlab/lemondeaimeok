@@ -77,7 +77,7 @@ export const FAMILLES: Famille[] = [
   { id: 'plein-ecran', titre: 'Les surfaces plein écran', sous: 'Ce qui recouvre tout : le monde, le jour J, la mémoire, le film.', ordre: 3, rendu: 'fiche' },
   { id: 'fenetres', titre: 'Les fenêtres et formulaires', sous: 'Fiches, propositions, commandes, sous-fenêtres.', ordre: 4, rendu: 'fiche' },
   { id: 'minisite', titre: 'Le mini-site événementiel', sous: 'Le même moteur, rendu pour les visiteurs, les invités, les proches.', ordre: 5, rendu: 'fiche' },
-  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 23 entrées et les quatre gestes du +.', ordre: 6 },
+  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 21 entrées et les quatre gestes du +.', ordre: 6 },
   { id: 'dimensions', titre: 'Les dix dimensions', sous: 'Les échelles de temps, et les anneaux qui les allument.', ordre: 7 },
   { id: 'menus', titre: 'Menus et sous-menus', sous: 'Barre du haut, barre d’outils, dock THE WORLD, groupes AI et ME.', ordre: 8 , rendu: 'fiche' },
   { id: 'etats', titre: 'États vides et états remplis', sous: 'Ce que dit l’application quand il n’y a rien, et quand tout est là.', ordre: 9 },
@@ -243,7 +243,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'dream', nom: 'DREAM — le salon LE MONDE AIME', fonction: 'Affiche, compte à rebours, mini-site : l’univers présenté, pas seulement organisé.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-dream',
-    fiche: { composant: 'Dream.tsx', emplacement: 'ME › Salon (4 onglets : Salon, Affiche, Compte à rebours, Mini-site).', dependances: ['univers mariage'], roles: ['propriétaire'], reste: 'Les 4 onglets sont fonctionnels ; l’onglet Mini-site se termine par une publication qui exige /api/minisite.' },
+    fiche: { composant: 'Dream.tsx', emplacement: 'ME › Mon mariage (3 onglets : Mon mariage, Compte à rebours, Mini-site).', dependances: ['univers mariage'], roles: ['propriétaire'], reste: 'Les 3 onglets sont accessibles ; l’onglet Mini-site se termine par une publication qui exige /api/minisite.' },
   },
   {
     id: 'forever', nom: 'FOREVER — mémoire long terme', fonction: 'Capsules scellées, livre de vie, transmission. Ce qui reste quand le temps passe.',
@@ -260,7 +260,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'film', nom: 'Film du mariage', fonction: 'La journée vue comme un film, rôle par rôle — et « et si ? » sans écrire.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-film',
-    fiche: { composant: 'Preview.tsx · PreviewOwner', emplacement: 'AI › Vivre notre mariage.', dependances: ['mariage actif', 'programme du jour J'], roles: ['propriétaire'], reste: 'Le film existe ; en dehors du mode Mariage il n’y a rien à filmer.' },
+    fiche: { composant: 'Preview.tsx · PreviewOwner', emplacement: 'Galerie privée uniquement — retiré de la navigation principale.', dependances: ['mariage actif', 'programme du jour J'], roles: ['propriétaire'], reste: 'Le film existe ; en dehors du mode Mariage il n’y a rien à filmer.' },
   },
   {
     id: 'replay', nom: 'Replay', fonction: 'Revoir la journée telle qu’elle a eu lieu, pas telle qu’elle était prévue.',
@@ -290,10 +290,10 @@ export const ECRANS: Ecran[] = [
   {
     id: 'trailer', nom: 'Bande-annonce', fonction: 'Votre mariage en chapitres, avec musique, photos et récit.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-trailer',
-    fiche: { composant: 'Trailer.tsx', emplacement: 'AI › Bande-annonce.', dependances: ['DREAM configuré'], roles: ['propriétaire'], reste: 'Le récit est une démonstration tant que les chapitres ne sont pas édités.' },
+    fiche: { composant: 'Trailer.tsx', emplacement: 'Galerie privée uniquement — retirée de la navigation principale.', dependances: ['DREAM configuré'], roles: ['propriétaire'], reste: 'Le récit est une démonstration tant que les chapitres ne sont pas édités.' },
   },
   {
-    id: 'dreamcreate', nom: 'Créer un monde', fonction: 'Quatre informations, deux portraits : le salon, l’affiche et la bande-annonce se créent aussitôt.',
+    id: 'dreamcreate', nom: 'Créer un monde', fonction: 'Quatre informations, deux portraits : les préparatifs du mariage commencent.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-dreamcreate',
     fiche: { composant: 'DreamCreate.tsx', emplacement: 'Cœur de la barre du haut quand aucun mariage n’existe, ou DREAM › « Imaginez votre mariage ».', dependances: ['aucune : c’est l’entrée'], roles: ['propriétaire'], reste: 'L’envoi de portraits passe par `/api/upload` : sans API, l’image n’est pas conservée et un message le dit.' },
   },
@@ -498,7 +498,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'affiche', nom: 'L’affiche', fonction: 'Huit styles d’affiche, exportés en trois formats, dessinés en SVG (donc nets à toute taille).',
     famille: 'themes', statut: 'non-teste', scene: 's-poster',
-    fiche: { composant: 'Poster.tsx · PosterSVG', emplacement: 'DREAM › Affiche.', dependances: ['DREAM configuré'], roles: ['propriétaire'], reste: 'Huit styles : floral, cinéma, éditorial, méditerranéen, sauvage, étoilé, blanc, tour du monde.' },
+    fiche: { composant: 'Poster.tsx · PosterSVG', emplacement: 'Galerie privée uniquement — éditeur historique conservé dans le code.', dependances: ['DREAM configuré'], roles: ['propriétaire'], reste: 'Huit styles : floral, cinéma, éditorial, méditerranéen, sauvage, étoilé, blanc, tour du monde.' },
   },
 
   /* ----------------------------------------------------- orphelins */
@@ -559,8 +559,6 @@ export const AIME_ENTREES: AimeEntree[] = [
   { id: 'carte', cote: 'ai', label: 'La carte au centre', hint: 'Poser le monde au cœur du cadran.', univers: 'tous' },
   { id: 'personnes', cote: 'ai', label: 'Personnes', hint: 'Invités, familles, prestataires : le temps des autres.', univers: 'mariage' },
   { id: 'lieux', cote: 'ai', label: 'Carte & lieux', hint: 'Les lieux du mariage, leurs horaires, leurs accès.', univers: 'mariage' },
-  { id: 'film', cote: 'ai', label: 'Vivre notre mariage', hint: 'La journée vue comme un film, rôle par rôle.', univers: 'mariage' },
-  { id: 'trailer', cote: 'ai', label: 'Bande-annonce', hint: 'Votre mariage en chapitres.', univers: 'mariage' },
   { id: 'live', cote: 'ai', label: 'Mode LIVE', hint: 'DJ et musiciens, en direct.', univers: 'mariage' },
   { id: 'jourj', cote: 'ai', label: 'Jour J · Live', hint: 'Le déroulé réel, heure par heure.', univers: 'mariage' },
   { id: 'anneaux', cote: 'me', label: 'Anneaux', hint: 'Quelles couches de temps afficher sur le cadran.', univers: 'tous' },
@@ -572,7 +570,7 @@ export const AIME_ENTREES: AimeEntree[] = [
   { id: 'soundtrack', cote: 'me', label: 'Soundtrack', hint: 'La partition du mariage, négociée avec les artistes.', univers: 'mariage' },
   { id: 'budget', cote: 'me', label: 'Budget', hint: 'La valeur du temps : estimé, confirmé, encaissé.', univers: 'mariage' },
   { id: 'scenarios', cote: 'me', label: 'Scénarios', hint: 'Et si ? Déplacer le réel, voir les conséquences.', univers: 'mariage' },
-  { id: 'salon', cote: 'me', label: 'Salon', hint: 'LE MONDE AIME : affiche, compte à rebours, mini-site.', univers: 'mariage' },
+  { id: 'salon', cote: 'me', label: 'Mon mariage', hint: 'Programme, préparatifs, compte à rebours et mini-site.', univers: 'mariage' },
   { id: 'espaces', cote: 'me', label: 'Espaces partagés', hint: 'Le temps partagé avec d’autres.', univers: 'tous' },
   { id: 'reglages', cote: 'me', label: 'Réglages', hint: 'Langue, apparence, fuseaux, intégrations, données.', univers: 'tous' },
 ];
