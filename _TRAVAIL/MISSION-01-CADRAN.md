@@ -153,7 +153,20 @@ sélecteur propose exactement dix options avec une seule active, choisir une
 dimension **change réellement l'échelle**, les anneaux déclarés sont intacts, la
 barre permanente a disparu, et le vrai `Dial` est monté.
 
-### 4.2 Vérification visuelle — ce que les tests ne peuvent pas faire
+### 4.2 Vérification visuelle — les captures
+
+Les rendus qui ont servi à trouver et corriger les défauts sont dans
+`_TRAVAIL/captures/` :
+
+| Fichier | Ce qu'il montre |
+|---|---|
+| `cadran-avant.png` | l'état d'origine : centre vide, tour d'icônes, anneaux vides |
+| `cadran-apres-desktop.png` | l'état final, 760 px |
+| `cadran-apres-mobile.png` | l'état final, 380 px |
+| `cadran-apres-tablette.png` | l'état final, 560 px, échelle Semaine |
+| `cadran-selecteur.png` | le sélecteur circulaire ouvert |
+
+### 4.3 Vérification visuelle — ce que les tests ne peuvent pas faire
 
 jsdom **ne calcule pas la mise en page**. Un texte peut déborder d'un disque et
 passer tous les tests. J'ai donc rendu le cadran en image, à trois tailles, et je
@@ -167,7 +180,7 @@ Ce que ces rendus montrent, à l'état final :
   les quatre noms tiennent sans se toucher ;
 - **tablette (560 px)** : la semaine affiche ses sept jours.
 
-### 4.3 Ce qui reste à valider par un humain — et qui ne l'est pas
+### 4.4 Ce qui reste à valider par un humain — et qui ne l'est pas
 
 Je ne peux pas remplacer votre œil. Ce que j'ai vérifié est le rendu d'un
 moteur, pas la sensation d'usage :
