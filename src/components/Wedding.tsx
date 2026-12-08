@@ -244,6 +244,15 @@ export function ProfileSheet() {
             <label className="block"><span className="lbl">Groupe</span><select className="field" value={p.group || ''} onChange={(e) => set({ group: e.target.value, color: W.groups.find((g) => g.id === e.target.value)?.color || p.color })}>{W.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
             <label className="block"><span className="lbl">Table</span><input className="field" inputMode="numeric" defaultValue={p.table ?? ''} onBlur={(e) => { const n = parseInt(e.target.value, 10); set({ table: Number.isFinite(n) && n > 0 ? n : undefined }); }} /></label>
           </div>)}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <label className="block"><span className="lbl">Génération</span>
+            <select className="field" value={p.gen ?? 0} onChange={(e) => set({ gen: parseInt(e.target.value, 10) })}>
+              {[-3, -2, -1, 0, 1, 2, 3].map((g) => <option key={g} value={g}>{g === 0 ? 'La mienne' : g < 0 ? `${-g} avant la mienne` : `${g} après la mienne`}</option>)}
+            </select>
+          </label>
+          <Field label="Année de naissance" value={p.born ? String(p.born) : ''} onCommit={(v) => { const n = parseInt(v, 10); set({ born: Number.isFinite(n) && n > 1900 ? n : undefined }); }} placeholder="1948" />
+          <div><span className="lbl">Vivant·e</span><div className="flex gap-1.5"><button className={`chip ${!p.memorial ? 'chip-on' : ''}`} onClick={() => set({ memorial: undefined })}>Présent·e</button><button className={`chip ${p.memorial ? 'chip-on' : ''}`} onClick={() => set({ memorial: { by: 'nommé·e par vous', at: Date.now() } })}>Disparu·e</button></div></div>
+        </div>
         <Field label="Notes" multiline value={p.notes || ''} onCommit={(v) => set({ notes: v })} />
       </div>
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Layers } from 'lucide-react';
 import { useApp } from '../lib/store';
-import { edgesOf, layout } from '../lib/forever';
+import { edgesOf, layout, lifeBounds, memoriesOf } from '../lib/forever';
 import { useForever } from './ForeverCommon';
 import { Avatar } from './Wedding';
 import type { Person } from '../lib/types';
@@ -41,6 +41,9 @@ export default function Constellation({ onBack }: { onBack: () => void }) {
   const W = 900, H = 560;
   const pos = useMemo(() => layout(list, edges, W, H, byGen), [list, edges, byGen]);
   const selected = sel ? list.find((p) => p.id === sel) : null; // eslint-disable-line react-hooks/exhaustive-deps
+  /* L'étendue réelle des vies : années de naissance connues et souvenirs conservés.
+     La constellation ne cadre pas sur une décennie choisie, mais sur ce qui existe. */
+  const span = useMemo(() => lifeBounds(memoriesOf(data), list), [data, list]);
 
   return (
     <div className="fixed inset-0 z-[70] overflow-hidden" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
@@ -49,6 +52,7 @@ export default function Constellation({ onBack }: { onBack: () => void }) {
         <div className="min-w-0">
           <div className="kicker">Mémoire vivante</div>
           <h1 className="serif text-[1.5rem] leading-tight">Constellation de vie</h1>
+          {span && <div className="text-[0.85rem] mt-0.5" style={{ color: 'var(--dim)' }}>{new Date(span.first).getFullYear()} — {new Date(span.last).getFullYear()}</div>}
         </div>
         <div className="ml-auto flex items-center gap-1.5">
           <button className={`chip ${byGen ? 'chip-on' : ''}`} onClick={() => setByGen(!byGen)} aria-pressed={byGen}>
@@ -79,6 +83,23 @@ export default function Constellation({ onBack }: { onBack: () => void }) {
               </g>
             );
           })}
+          {/* L'échelle des générations : les rangs réellement présents, nommés.
+              Rien n'est calculé à partir du vide — un rang absent ne s'affiche pas. */}
+          {byGen && (() => {
+            const gens = [...new Set(list.map((p) => p.gen ?? 0))].sort((a, b) => a - b);
+            if (gens.length < 2) return null;
+            const y0 = 70, y1 = H - 46;
+            return gens.map((g, i) => {
+              const y = gens.length === 1 ? H / 2 : y0 + (i * (y1 - y0)) / (gens.length - 1);
+              const n = list.filter((p) => (p.gen ?? 0) === g).length;
+              return (
+                <g key={`gen${g}`} opacity=".5">
+                  <line x1={40} x2={W - 40} y1={y} y2={y} stroke="currentColor" strokeWidth="0.6" strokeDasharray="2 6" />
+                  <text x={44} y={y - 7} fontSize="9.5" fill="currentColor" style={{ letterSpacing: '.08em' }}>{g === 0 ? 'MA GÉNÉRATION' : g < 0 ? `${-g} AVANT` : `${g} APRÈS`} · {n}</text>
+                </g>
+              );
+            });
+          })()}
           {list.map((p) => {
             const q = pos[p.id]; if (!q) return null;
             const dim = !!sel && sel !== p.id;

@@ -102,7 +102,12 @@ export function bucketsFor(scale: number, sp: { start: number; end: number }, me
 }
 export function lifeBounds(mems: Memory[], people: Person[]): { first: number; last: number } | null {
   const ts = mems.map((m) => m.ts); const b = people.map((p) => p.born).filter((x): x is number => !!x); if (!ts.length && !b.length) return null;
-  return { first: Math.min(...ts, ...(b.length ? [Date.UTC(Math.min(...b), 0, 1)] : [])), last: Math.max(...ts) };
+  /* Sans souvenir, l'étendue est encore celle des naissances connues : on ne l'affiche
+     pas vide parce qu'aucune mémoire n'a encore été déposée. */
+  const birth = b.length ? Math.min(...b) : null;
+  const first = Math.min(...ts, ...(birth ? [Date.UTC(birth, 0, 1)] : []));
+  const last = ts.length ? Math.max(...ts) : (b.length ? Date.UTC(Math.max(...b) + 1, 0, 1) : first);
+  return { first, last: Math.max(last, first) };
 }
 
 /* ---------------- capsules ---------------- */
