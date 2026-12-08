@@ -243,7 +243,7 @@ export function ProfileSheet() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div><span className="lbl">Réponse</span><div className="flex gap-1.5 flex-wrap">{Object.entries(RSVP).map(([k, v]) => <button key={k} className={`chip ${p.rsvp === k ? 'chip-on' : ''}`} onClick={() => set({ rsvp: k as Person['rsvp'] })}>{v.l}</button>)}</div></div>
             <label className="block"><span className="lbl">Groupe</span><select className="field" value={p.group || ''} onChange={(e) => set({ group: e.target.value, color: W.groups.find((g) => g.id === e.target.value)?.color || p.color })}>{W.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-            <div><span className="lbl">Table</span><p className="mb-2">{p.table ? `Table ${p.table}` : "Non affectée"}</p><button className="btn-ghost" onClick={() => A().setPanel('seating')}>Modifier le placement</button></div>
+            <div><span className="lbl">Table</span><p className="mb-2">{p.table ? `Table ${p.table}` : "Non affectée"}</p><label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={!!p.plusOne} onChange={e => set({ plusOne: e.target.checked })}/>Un accompagnant (+1)</label><button className="btn-ghost" onClick={() => A().setPanel('seating')}>Modifier le placement</button></div>
           </div>)}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <label className="block"><span className="lbl">Génération</span>
