@@ -7,17 +7,18 @@ import type { Person, SeatingTable } from '../lib/types';
 
 const tableName = (t: SeatingTable) => t.name.trim() || `Table ${t.number}`;
 const status = (p: Person) => p.rsvp === 'accepted' ? 'Confirmé' : p.rsvp === 'declined' ? 'Absent' : 'À confirmer';
-function Seat({ person }: { person?: Person }) {
-  return <span title={person?.name || 'Chaise libre'} className="flex items-center justify-center rounded-full text-xs font-semibold overflow-hidden" style={{ width: 30, height: 30, border: '1px solid var(--glass-b)', background: person ? 'var(--fg)' : 'var(--glass)', color: person ? 'var(--ink)' : 'var(--dim)' }}>{person?.photo ? <img src={person.photo} alt="" className="w-full h-full object-cover" /> : person ? person.name.trim().slice(0,1).toUpperCase() || '?' : '·'}</span>;
+function Seat({ person, size = 30 }: { person?: Person; size?: number }) {
+  return <span title={person?.name || 'Chaise libre'} className="flex items-center justify-center rounded-full text-xs font-semibold overflow-hidden" style={{ width: size, height: size, border: '1px solid var(--glass-b)', background: person ? 'var(--fg)' : 'var(--glass)', color: person ? 'var(--ink)' : 'var(--dim)' }}>{person?.photo ? <img src={person.photo} alt="" className="w-full h-full object-cover" /> : person ? person.name.trim().slice(0,1).toUpperCase() || '?' : '·'}</span>;
 }
 function TableDrawing({ table, people }: { table: SeatingTable; people: Person[] }) {
   const occupied = people.filter(p => p.table === table.number && seatCount(p) > 0).flatMap(p => p.plusOne ? [p, { ...p, name: '+1', photo: undefined }] : [p]);
   const count = Math.min(24, Math.max(table.capacity || 0, occupied.length));
+  const size = count > 20 ? 18 : count > 14 ? 22 : 30;
   return <div aria-hidden="true" className="relative mx-auto" style={{ width: 220, height: 184 }}>
     <div className="absolute flex flex-col items-center justify-center text-center" style={{ left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: table.shape === 'round' ? 106 : 132, height: table.shape === 'round' ? 106 : 76, borderRadius: table.shape === 'round' ? '50%' : 12, border: '1px solid var(--glass-b)', background: 'var(--glass-2)' }}>
       <span className="text-sm font-semibold px-2 truncate max-w-full">{tableName(table)}</span><span className="text-xs" style={{ color: 'var(--dim)' }}>{occupied.length} / {table.capacity ?? '?'}</span>
     </div>
-    {Array.from({ length: count }, (_, i) => { const angle = 2*Math.PI*i/count-Math.PI/2; const x = table.shape === 'round' ? 78*Math.cos(angle) : 88*Math.cos(angle)/Math.max(Math.abs(Math.cos(angle)),Math.abs(Math.sin(angle))); const y = table.shape === 'round' ? 78*Math.sin(angle) : 62*Math.sin(angle)/Math.max(Math.abs(Math.cos(angle)),Math.abs(Math.sin(angle))); return <div key={i} style={{ position:'absolute', left: 110+x-15, top: 92+y-15 }}><Seat person={occupied[i]} /></div>; })}
+    {Array.from({ length: count }, (_, i) => { const angle = 2*Math.PI*i/count-Math.PI/2; const x = table.shape === 'round' ? 78*Math.cos(angle) : 88*Math.cos(angle)/Math.max(Math.abs(Math.cos(angle)),Math.abs(Math.sin(angle))); const y = table.shape === 'round' ? 78*Math.sin(angle) : 62*Math.sin(angle)/Math.max(Math.abs(Math.cos(angle)),Math.abs(Math.sin(angle))); return <div key={i} style={{ position:'absolute', left: 110+x-size/2, top: 92+y-size/2 }}><Seat person={occupied[i]} size={size} /></div>; })}
   </div>;
 }
 
@@ -94,7 +95,7 @@ export default function SeatingSheet() {
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {([['Places à prévoir',reserved],['Places affectées',placed],['Places restantes à affecter',reserved-placed],['Chaises définies',capacity]] as const).map(([label,n])=><div key={label} className="card !p-4"><div className="serif text-3xl tabular-nums">{n}</div><div className="text-sm" style={{color:'var(--dim)'}}>{label}</div></div>)}
     </div>
-    <p className="text-sm" style={{color:'var(--dim)'}}>Les mariés et les invités confirmés ou en attente sont comptés. Un +1 déclaré réserve une chaise supplémentaire. Les absents ne comptent pas. Les prestataires sont exclus. {waiting.length} personne(s) à placer. Le plan est privé dans cet espace local, non publié.</p>
+    <p className="text-sm" style={{color:'var(--dim)'}}>Les mariés et les invités confirmés, en attente ou sans réponse sont comptés. Un +1 déclaré réserve une chaise supplémentaire. Les absents ne comptent pas. Les prestataires sont exclus. {waiting.length} personne(s) à placer. Le plan est privé dans cet espace local, non publié.</p>
     {tables.some(t=>t.capacity==null) && <p className="card text-sm">Certaines tables historiques n’ont pas encore de capacité définie. Confirmez leurs chaises avant d’ajouter des invités.</p>}
     {tables.some(t=>t.capacity!=null && occupancy(people,t.number)>t.capacity) && <p role="alert" className="card">Une ou plusieurs tables sont surchargées : vérifiez les réponses et les accompagnants.</p>}
     <div role="status" aria-live="polite" className="min-h-6 text-sm">{message}</div>
