@@ -1,0 +1,55 @@
+name: AIME - verification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, infra/cloudflare-aime-officiel]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_AIME_DEPLOYMENT: preproduction
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Check production files
+        shell: bash
+        run: |
+          test -f dist/index.html
+          test -f dist/_headers
+          test ! -e dist/_redirects
+          test ! -e dist/_routes.json
+          if grep -riE 'designarena|rrweb' dist/index.html dist/assets --include='*.js' --include='*.html'; then exit 1; fi
+      - name: Install isolated verification dependency
+        run: npm install --prefix "$RUNNER_TEMP/aime-verification" --no-audit --no-fund --save-exact jsdom@26.1.0
+      - name: Run existing 56 checks
+        shell: bash
+        run: |
+          export AIME_JSDOM="$RUNNER_TEMP/aime-verification/node_modules/jsdom"
+          npm run verify | tee "$RUNNER_TEMP/aime-verify.log"
+          awk '/[0-9]+\/[0-9]+ vérifications passent/ {split($1,a,"/"); passed+=a[1]; total+=a[2]; suites++} END {print passed "/" total; if (passed!=56 || total!=56 || suites!=4) exit 1}' "$RUNNER_TEMP/aime-verify.log"
+          test "$(grep -c '^erreurs console : aucune$' "$RUNNER_TEMP/aime-verify.log")" -eq 4
+      - name: Type-check preproduction Worker
+        run: npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --lib ES2022,DOM worker/index.ts
+      - name: Validate Cloudflare bundle (dry run only)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          npx --yes wrangler@4.92.0 deploy --config wrangler.toml --dry-run --outdir "$RUNNER_TEMP/aime-worker-dry-run"
+          test -d "$RUNNER_TEMP/aime-worker-dry-run"
