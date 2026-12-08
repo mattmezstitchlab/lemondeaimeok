@@ -77,7 +77,7 @@ export const FAMILLES: Famille[] = [
   { id: 'plein-ecran', titre: 'Les surfaces plein écran', sous: 'Ce qui recouvre tout : le monde, le jour J, la mémoire, le film.', ordre: 3, rendu: 'fiche' },
   { id: 'fenetres', titre: 'Les fenêtres et formulaires', sous: 'Fiches, propositions, commandes, sous-fenêtres.', ordre: 4, rendu: 'fiche' },
   { id: 'minisite', titre: 'Le mini-site événementiel', sous: 'Le même moteur, rendu pour les visiteurs, les invités, les proches.', ordre: 5, rendu: 'fiche' },
-  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 9 entrées principales, 5 outils avancés et les quatre gestes du +.', ordre: 6 },
+  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 8 entrées principales, 5 outils avancés et les quatre gestes du +.', ordre: 6 },
   { id: 'dimensions', titre: 'Les dix dimensions', sous: 'Les échelles de temps, et les anneaux qui les allument.', ordre: 7 },
   { id: 'menus', titre: 'Menus et sous-menus', sous: 'Barre du haut, barre d’outils, dock THE WORLD, groupes AI et ME.', ordre: 8 , rendu: 'fiche' },
   { id: 'etats', titre: 'États vides et états remplis', sous: 'Ce que dit l’application quand il n’y a rien, et quand tout est là.', ordre: 9 },
@@ -203,7 +203,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'sky', nom: 'Ciel et temps', fonction: 'La lumière réelle, la météo, les phases du jour, superposées au programme.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-sky',
-    fiche: { composant: 'Sky.tsx', emplacement: 'Barre du haut, AI › Ciel et temps.', dependances: ['Open-Meteo (facultatif : repli schématique)'], roles: ['propriétaire'], reste: 'Sans réseau, la scène est dessinée à partir du calcul solaire : elle ne ment pas.' },
+    fiche: { composant: 'Sky.tsx', emplacement: 'Barre du haut, AI › Jour J · Programme.', dependances: ['Open-Meteo (facultatif : repli schématique)'], roles: ['propriétaire'], reste: 'Sans réseau, la scène est dessinée à partir du calcul solaire : elle ne ment pas.' },
   },
   {
     id: 'account', nom: 'Compte', fonction: 'La connexion et la synchronisation.',
@@ -270,12 +270,12 @@ export const ECRANS: Ecran[] = [
   {
     id: 'world', nom: 'THE WORLD', fonction: 'Carte plein écran : lieux, trajets, présence, plans intérieurs, covoiturage.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-world',
-    fiche: { composant: 'World.tsx · WorldScreen', emplacement: 'AI › Carte & lieux.', dependances: ['lieux', 'OpenStreetMap (facultatif)', 'position autorisée si demandée'], roles: ['propriétaire', 'invité', 'collaborateur'], reste: 'Le 9e panneau de `preparer.cjs` ouvre le salon : c’est le mini-site, pas THE WORLD. Aucune vérification ne l’ouvre.' },
+    fiche: { composant: 'World.tsx · WorldScreen', emplacement: 'AI › Carte & lieux.', dependances: ['lieux', 'OpenStreetMap (facultatif)', 'position autorisée si demandée'], roles: ['propriétaire', 'invité', 'collaborateur'], reste: 'Le parcours préparer vérifie l’ouverture de la carte depuis AI et la gestion des lieux.' },
   },
   {
     id: 'liveday', nom: 'Jour J · Live', fonction: 'Le déroulé réel, heure par heure : pointages, effectifs, journal, alimentation à chaud.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-liveday',
-    fiche: { composant: 'LiveDay.tsx', emplacement: 'AI › Jour J.', dependances: ['mariage actif'], roles: ['propriétaire', 'coordinateur'], reste: 'Dépend du couple `universe === wedding` ET `settings.wedding` : la double condition est volontaire.' },
+    fiche: { composant: 'LiveDay.tsx', emplacement: 'AI › Jour J · Programme › Coordination Jour J.', dependances: ['mariage actif'], roles: ['propriétaire', 'coordinateur'], reste: 'Dépend du couple `universe === wedding` ET `settings.wedding` : la double condition est volontaire.' },
   },
   {
     id: 'constellation', nom: 'Constellation de vie', fonction: 'Les générations et les liens privés : voir la famille comme un ciel.',
@@ -285,7 +285,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'soundlive', nom: 'Mode LIVE', fonction: 'DJ et musiciens en direct : coordination, retards, programme de la soirée.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-soundlive',
-    fiche: { composant: 'SoundLive.tsx', emplacement: 'AI › Jour J › Musique.', dependances: ['interventions musicales'], roles: ['propriétaire', 'artiste'], reste: 'Sans intervention musicale, il affiche « Aucune intervention attribuée » : c’est honnête, pas cassé.' },
+    fiche: { composant: 'SoundLive.tsx', emplacement: 'AI › Jour J · Programme › Coordination Jour J › Musique.', dependances: ['interventions musicales'], roles: ['propriétaire', 'artiste'], reste: 'Sans intervention musicale, il affiche « Aucune intervention attribuée » : c’est honnête, pas cassé.' },
   },
   {
     id: 'trailer', nom: 'Bande-annonce', fonction: 'Votre mariage en chapitres, avec musique, photos et récit.',
@@ -472,7 +472,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'cond-horsloge', nom: 'Jour J conditionnel', fonction: 'Cet écran n’existe que si l’univers est mariage ET qu’un mariage existe.',
     famille: 'conditions', statut: 'fonctionnel', scene: 's-liveday',
-    fiche: { composant: 'App.tsx (double condition)', emplacement: 'AI › Jour J.', dependances: ['universe === wedding', 'settings.wedding'], roles: ['propriétaire'], reste: 'La double condition est volontaire : elle empêche d’ouvrir un jour J sans mariage.' },
+    fiche: { composant: 'App.tsx (double condition)', emplacement: 'AI › Jour J · Programme › Coordination Jour J.', dependances: ['universe === wedding', 'settings.wedding'], roles: ['propriétaire'], reste: 'La double condition est volontaire : elle empêche d’ouvrir un jour J sans mariage.' },
   },
 
   /* ------------------------------------------------------- univers */
@@ -514,13 +514,13 @@ export const ECRANS: Ecran[] = [
   },
   {
     id: 'landing', nom: 'Accueil AIME', fonction: 'Créer son mariage, puis retrouver son mini-site et les accès privés.',
-    famille: 'orphelins', statut: 'non-teste', scene: 's-landing',
+    famille: 'exterieur', statut: 'non-teste', scene: 's-landing',
     fiche: { composant: 'WeddingHome.tsx · SiteView', emplacement: 'Racine et logo AIME.', dependances: ['données locales du mariage'], roles: ['propriétaire'], reste: 'Accueil et aperçu local : ni authentification de rôle ni publication réelle validées.' },
   },
   {
-    id: 'vite-deploy', nom: 'Variable de déploiement', fonction: '`VITE_AIME_DEPLOYMENT` est posée dans la CI, mais aucun fichier de `src/` ne la lit.',
+    id: 'vite-deploy', nom: 'Variable de déploiement', fonction: '`VITE_AIME_DEPLOYMENT` désactive désormais la publication dans DreamSite.tsx.',
     famille: 'orphelins', statut: 'inaccessible', scene: 's-vite-deploy',
-    fiche: { composant: '—', emplacement: 'CI uniquement.', dependances: ['—'], roles: ['—'], reste: 'Si l’application doit se comporter différemment en préproduction, ce n’est pas encore implémenté. Aujourd’hui, le comportement est le même partout.' },
+    fiche: { composant: '—', emplacement: 'CI uniquement.', dependances: ['—'], roles: ['—'], reste: 'Protection supplémentaire de l’interface ; la barrière effective reste le Worker.' },
   },
   {
     id: 'api-vercel', nom: 'Les neuf routes `api/*.js`', fonction: 'Backend écrit pour Vercel/Netlify : il ne s’exécute pas sur Workers.',
@@ -529,8 +529,8 @@ export const ECRANS: Ecran[] = [
   },
   {
     id: 'dreamcompanion', nom: 'Compagnon du salon', fonction: 'Le panneau latéral du salon DREAM : il guide, il propose, il ne décide pas.',
-    famille: 'orphelins', statut: 'non-teste', scene: 's-dream',
-    fiche: { composant: 'DreamCompanion.tsx', emplacement: 'DREAM › Salon, section « LMA-COMPANION ».', dependances: ['DREAM configuré'], roles: ['propriétaire'], reste: 'Il est bien monté, mais uniquement à l’intérieur du salon, et aucune vérification ne le couvre séparément.' },
+    famille: 'orphelins', statut: 'non-teste', scene: 's-dream-countdown',
+    fiche: { composant: 'DreamCompanion.tsx', emplacement: 'Ancien salon, conservé dans la galerie uniquement.', dependances: ['DREAM configuré'], roles: ['propriétaire'], reste: 'Le compagnon est archivé avec le salon historique ; il n’est plus dans le parcours principal.' },
   },
 
   /* ----------------------------------------------------- extérieur */
@@ -552,11 +552,10 @@ export const ECRANS: Ecran[] = [
 export interface AimeEntree { id: string; cote: 'ai' | 'me'; label: string; hint: string; univers: 'tous' | 'mariage'; }
 
 export const AIME_ENTREES: AimeEntree[] = [
-  { id: 'ciel', cote: 'ai', label: 'Programme & ciel', hint: 'Moments de la journée, lumière et météo.', univers: 'tous' },
+  { id: 'ciel', cote: 'ai', label: 'Jour J · Programme', hint: 'Moments, ciel, coordination et météo.', univers: 'tous' },
   { id: 'conflits', cote: 'ai', label: 'Conflits & risques', hint: 'Chevauchements, conditions en attente et solutions.', univers: 'tous' },
   { id: 'monde', cote: 'ai', label: 'Carte & lieux', hint: 'Lieux, trajets, présence et carte au cœur du cadran.', univers: 'tous' },
   { id: 'personnes', cote: 'ai', label: 'Personnes', hint: 'Invités, familles, prestataires : le temps des autres.', univers: 'mariage' },
-  { id: 'jourj', cote: 'ai', label: 'Jour J', hint: 'Déroulé réel, coordination et musique en direct.', univers: 'mariage' },
   { id: 'anneaux', cote: 'me', label: 'Anneaux', hint: 'Quelles couches de temps afficher sur le cadran.', univers: 'tous' },
   { id: 'memoire', cote: 'me', label: 'Mémoire', hint: 'Souvenirs, replay, capsules et transmission.', univers: 'tous' },
   { id: 'journal', cote: 'me', label: 'Historique', hint: 'Chaque modification, annulable, réversible.', univers: 'tous' },
