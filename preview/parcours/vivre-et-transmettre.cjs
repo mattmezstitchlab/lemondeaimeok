@@ -41,7 +41,11 @@ const setInput = (el, v) => { const s = Object.getOwnPropertyDescriptor(w.HTMLIn
 
   /* ---- 3. la fiche du Jour J ---- */
   w.__store.getState().setHorsLoge(true); await wait(1400);
-  check('le Jour J s’ouvre', qa('[aria-label="Jour J Live"]').length === 1);
+  const dayOpen = qa('[aria-label="Jour J Live"]').length === 1;
+  click(qa('button').find((b) => b.textContent.trim() === 'Musique')); await wait(1500);
+  const musicOpen = w.__store.getState().soundLive && !w.__store.getState().horsLoge;
+  click(qa('button').find((b) => b.textContent.trim() === 'Retour au Jour J')); await wait(1600);
+  check('le Jour J et le mode Musique communiquent', dayOpen && musicOpen && w.__store.getState().horsLoge && !w.__store.getState().soundLive && qa('[aria-label="Jour J Live"]').length === 1);
   click(qa('button').find((b) => b.getAttribute('aria-label') === 'Réel ou démonstration')); await wait(700);
   click(qa('button').find((b) => /Imprimer la fiche/.test(b.textContent || ''))); await wait(600);
   check('la fiche A4 est produite', !!printed && printed.length > 2000);
@@ -58,9 +62,12 @@ const setInput = (el, v) => { const s = Object.getOwnPropertyDescriptor(w.HTMLIn
 
   /* ---- 4. le livre se compose ---- */
   try { w.__store.getState().ensureForever(); } catch { /* déjà */ }
-  w.__store.getState().openForever('memories'); await wait(900);
+  w.__store.getState().setPanel('memory'); await wait(800);
+  const replayLink = qa('button').some((b) => b.textContent.trim() === 'Revoir la journée');
+  click(qa('button').find((b) => b.textContent.trim() === 'Livre de vie & capsules')); await wait(900);
+  const foreverOpen = w.__store.getState().panel === 'forever';
   click(qa('button').find((b) => b.textContent.trim() === 'Livre de vie')); await wait(700);
-  check('le livre a des chapitres', /chapitre/i.test(txt()) && !/Aucun souvenir/.test(txt()));
+  check('la mémoire ouvre le livre et conserve le replay', replayLink && foreverOpen && /chapitre/i.test(txt()) && !/Aucun souvenir/.test(txt()));
 
   /* ---- 5. le dossier de transmission ---- */
   click(qa('button').find((b) => b.textContent.trim() === 'Conserver')); await wait(700);
