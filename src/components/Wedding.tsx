@@ -85,6 +85,7 @@ export function PeopleSheet() {
   const addGuest = () => { if (!nn.trim()) return; const g = W.groups.find((x) => x.id === ng); const p: Person = { id: uid(), name: nn.trim(), kind: 'guest', group: ng, color: g?.color || '#a5b4fc', universe: 'wedding', rsvp: 'pending', visible: true, role: g?.name }; A().upsertPerson(p); setNn(''); A().toast(`${p.name} ajouté·e aux invités.`); };
   return (
     <Page title="Personnes" kicker={`${W.names[0]} & ${W.names[1]} · invités et prestataires`} wide onClose={() => A().setPanel(null)}>
+      <button className="btn-solid" onClick={() => A().setPanel('seating')}>Ouvrir le plan de table</button>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[['Invités attendus', `${cnt.ok + cnt.wait}`, `sur ${W.guestsTarget} prévus`], ['Confirmés', `${cnt.ok}`, `${Math.round((cnt.ok / Math.max(1, guests.length)) * 100)} % des invités`], ['En attente', `${cnt.wait}`, 'à relancer'], ['Prestataires', `${provs.length}`, 'équipe du jour J']].map(([l, v, s]) => (
           <div key={l} className="card !p-4"><div className="lbl !mb-1">{l}</div><div className="serif text-[2rem] leading-none">{v}</div><div className="text-[0.88rem] mt-1" style={{ color: 'var(--dim)' }}>{s}</div></div>))}
@@ -242,7 +243,7 @@ export function ProfileSheet() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div><span className="lbl">Réponse</span><div className="flex gap-1.5 flex-wrap">{Object.entries(RSVP).map(([k, v]) => <button key={k} className={`chip ${p.rsvp === k ? 'chip-on' : ''}`} onClick={() => set({ rsvp: k as Person['rsvp'] })}>{v.l}</button>)}</div></div>
             <label className="block"><span className="lbl">Groupe</span><select className="field" value={p.group || ''} onChange={(e) => set({ group: e.target.value, color: W.groups.find((g) => g.id === e.target.value)?.color || p.color })}>{W.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-            <label className="block"><span className="lbl">Table</span><input className="field" inputMode="numeric" defaultValue={p.table ?? ''} onBlur={(e) => { const n = parseInt(e.target.value, 10); set({ table: Number.isFinite(n) && n > 0 ? n : undefined }); }} /></label>
+            <div><span className="lbl">Table</span><p className="mb-2">{p.table ? `Table ${p.table}` : "Non affectée"}</p><label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={!!p.plusOne} onChange={e => set({ plusOne: e.target.checked })}/>Un accompagnant (+1)</label><button className="btn-ghost" onClick={() => A().setPanel('seating')}>Modifier le placement</button></div>
           </div>)}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <label className="block"><span className="lbl">Génération</span>

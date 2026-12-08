@@ -34,6 +34,7 @@ import SoundLive from './components/SoundLive';
 import DreamPage from './components/Dream';
 import DreamCreate from './components/DreamCreate';
 import WeddingHome from './components/WeddingHome';
+import SeatingSheet from './components/SeatingSheet';
 import Trailer from './components/Trailer';
 import { pageStyle } from './components/Page';
 import { cadranGeom } from './lib/dial-ui';
@@ -224,6 +225,7 @@ export default function App() {
         {panel === 'dream' && <DreamPage key="dream" compact />}
         {panel === 'spaces' && <SpacesSheet key="spaces" />}
         {panel === 'people' && <PeopleSheet key="people" />}
+        {panel === 'seating' && <SeatingSheet key="seating" />}
         {panel === 'person' && <ProfileSheet key="person" />}
         {panel === 'map' && <MapSheet key="map" />}
         {panel === 'budget' && <BudgetSheet key="budget" />}
