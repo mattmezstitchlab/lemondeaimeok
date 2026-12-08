@@ -13,8 +13,8 @@ export default function ForeverPage() {
 
   if (!F) return null;
 
-  const memories = F.memories || [];
-  const capsules = F.capsules || [];
+  const memories = F.mems || [];
+  const capsules = F.f?.capsules || [];
 
   return (
     <Page kicker="Forever" title="Mémoire long terme" wide onClose={() => A().setPanel(null)}>

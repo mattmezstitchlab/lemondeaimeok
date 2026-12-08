@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .vite-source-tags.js
+
+# Aperçu local (outils de diagnostic, jamais chargés par l’application)
+preview/shots/

@@ -6,6 +6,7 @@ import { geocodeAddress, type Addr } from '../lib/worldmap';
 import { CATS } from '../lib/worldseed';
 import { dayStart, fmtTime, zoned, parts } from '../lib/tz';
 import { uid, type Person, type Track, type Venue } from '../lib/types';
+import { detectSource } from '../lib/soundtrack';
 
 type Step = 'date' | 'place' | 'music' | 'people' | 'journey';
 const IDEAS = [
