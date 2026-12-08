@@ -1690,3 +1690,144 @@ body { font-weight: 400; letter-spacing: -.011em; text-rendering: optimizeLegibi
 .ds-ok-t { color: var(--ds-ok); }
 .ds-warn-t { color: var(--ds-warn); }
 .ds-err-t { color: var(--ds-err); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LES DEUX UNIVERS — JOUR ET NUIT
+   Ce ne sont pas des inversions. Chaque univers a sa lumière, sa matière et
+   son encre. Le Jour est du papier chaud : les surfaces montent vers le blanc,
+   les filets sont des plis, l'encre est un crayon. La Nuit est un fond
+   d'encre : les surfaces descendent, la lumière vient de l'accent.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* — NUIT : une profondeur, pas un aplat. La lumière vient du haut. */
+.ds-page[data-moteur='actif'] {
+  background-image:
+    radial-gradient(ellipse 120% 60% at 50% -10%, color-mix(in srgb, var(--ds-texte) 6%, transparent), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+/* — JOUR : le papier a une trame très légère, et une ombre portée douce.
+   Sans elle, les cartes flottent sans exister. */
+.ds-page.ds-univers-jour {
+  background-image:
+    radial-gradient(ellipse 100% 50% at 50% 0%, color-mix(in srgb, var(--ds-accent) 5%, transparent), transparent 60%);
+  background-repeat: no-repeat;
+}
+.ds-page.ds-univers-jour .ds-surface,
+.ds-page.ds-univers-jour .pf-specimen,
+.ds-page.ds-univers-jour .pf-contraste {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-texte) 6%, transparent);
+}
+.ds-page.ds-univers-jour .ds-btn-primaire {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-texte) 18%, transparent);
+}
+/* Les grands titres du Jour sont plus fins : sur papier, la graisse pèse. */
+.ds-page.ds-univers-jour .ds-titre,
+.ds-page.ds-univers-jour .ds-famille-titre {
+  letter-spacing: -.035em;
+}
+
+/* — MONOCHROME : aucune couleur, donc la hiérarchie doit tenir par
+   l'épaisseur, le filet et l'espace. On renforce discrètement le filet. */
+.ds-page.ds-univers-mono .ds-famille-enveloppe,
+.ds-page.ds-univers-mono .ds-bloc {
+  border-top-color: color-mix(in srgb, var(--ds-texte) 18%, transparent);
+}
+
+/* — L'INTERRUPTEUR D'UNIVERS, grandeur nature
+   Trois positions : Jour à gauche, Nuit à droite, Mono au centre. La bille
+   porte le symbole de l'univers choisi, et la piste change de matière. */
+.pf-univers[data-univers='jour'] .pf-univers-piste { background: #f7f4ee; border-color: rgba(21,19,15,.18); }
+.pf-univers[data-univers='jour'] .pf-univers-bille { background: #15130f; }
+.pf-univers[data-univers='nuit'] .pf-univers-piste { background: #0b0b12; border-color: rgba(244,242,236,.16); }
+.pf-univers[data-univers='nuit'] .pf-univers-bille { background: #f4f2ec; }
+.pf-univers[data-univers='monochrome'] .pf-univers-piste { background: #141416; border-color: rgba(240,239,236,.2); }
+.pf-univers[data-univers='monochrome'] .pf-univers-bille { background: #d8d7d2; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LES COMPOSANTS DE LA V2 SUIVENT LES RÉGLAGES
+   Un composant qui ne suit pas un réglage est un mensonge du panneau. Ces
+   règles câblent les variables du laboratoire sur les objets réels.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Les surfaces portent le rayon de carte et l'ombre réglés. */
+.ds-lab-expression,
+.ds-export-case,
+.ds-grammaire-regle,
+.ds-journal-item,
+.pf-univers-case {
+  border-radius: var(--ds-rayon-carte);
+}
+
+/* Les boutons portent le rayon de bouton et la durée réglés. */
+.ds-btn,
+.ds-btn-large,
+.ds-lab-bouton,
+.ds-import .ds-btn {
+  border-radius: var(--ds-rayon-bouton);
+  transition-duration: var(--ds-duree);
+}
+
+/* Les champs portent le rayon de champ. */
+.ds-mesure-input,
+.pf-selecteur select,
+.pf-cible select,
+.ds-lab-select select,
+.ds-recherche-champ {
+  border-radius: var(--ds-rayon-champ);
+}
+
+/* Les pilules gardent leur rayon dédié. */
+.ds-chip,
+.ds-btn-contour,
+.ds-btn-pilule,
+.pf-poignee,
+.pf-raccourci,
+.pf-btn,
+.pf-univers-mono,
+.ds-source-chevron {
+  border-radius: var(--ds-rayon-pilule);
+}
+
+/* Les icônes suivent leur échelle. */
+.ds-btn-icone,
+.pf-fermer,
+.ds-lab-glyphe {
+  width: calc(36px * var(--ds-icone, 1));
+  height: calc(36px * var(--ds-icone, 1));
+}
+
+/* Les titres de famille portent la graisse réglée. */
+.ds-famille-titre,
+.ds-titre,
+.pf-titre,
+.pf-cat-titre,
+.ds-journal-item-titre,
+.ds-grammaire-titre,
+.ds-mesure-nombre,
+.ds-lab-expression-nom {
+  font-weight: var(--ds-graisse-titre, 300);
+}
+
+/* Les mentions techniques restent lisibles quel que soit le réglage :
+   c'est une garantie, pas un espacement. */
+.ds-mono,
+.ds-micro,
+.ds-source-pre,
+.ds-export-fichier code {
+  letter-spacing: var(--ds-interlettrage, 0);
+}
+
+/* La densité agit sur la hauteur des contrôles. */
+.pf-portee,
+.pf-categorie {
+  min-height: calc(34px * var(--ds-densite, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-page * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+
+/* un avertissement mesuré, jamais un badge rassurant */
+.pf-note-ko { color: var(--ds-err); }
+.pf-note-ko strong { color: var(--ds-err); }

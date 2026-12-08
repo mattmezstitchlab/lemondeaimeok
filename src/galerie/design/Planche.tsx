@@ -126,8 +126,9 @@ export default function Planche() {
 
   return (
     <div
-      className={`ds-page ${reglagesActifs ? 'ds-regle' : ''}`}
+      className={`ds-page ${reglagesActifs ? 'ds-regle' : ''} ds-univers-${moteur.etat.global.univers === 'jour' ? 'jour' : moteur.etat.global.univers === 'monochrome' ? 'mono' : 'nuit'}`}
       data-moteur={reglagesActifs ? 'actif' : 'origine'}
+      data-univers={moteur.etat.global.univers}
       style={reglagesActifs ? (moteur.variables as React.CSSProperties) : undefined}
     >
       {/* ---------------------------------------------------------- entête */}

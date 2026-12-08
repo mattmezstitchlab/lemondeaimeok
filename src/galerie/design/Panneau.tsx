@@ -282,7 +282,7 @@ function InterrupteurUnivers({ univers, onChange, actif, onActif }: {
 }) {
   const info = UNIVERS_INFO[univers];
   return (
-    <div className="pf-univers" role="group" aria-label="Univers visuel">
+    <div className="pf-univers" role="group" aria-label="Univers visuel" data-univers={univers}>
       <button
         className="pf-univers-bouton"
         onClick={() => onChange(univers === 'jour' ? 'nuit' : 'jour')}
@@ -587,7 +587,7 @@ function EtatsContrastes({ accent, fond, encre }: { accent: string; fond: string
     { nom: 'survol', teinte: encre, sur: melange(fond, encre, 0.08) },
     { nom: 'focus', teinte: accent, sur: fond },
     { nom: 'actif', teinte: encre, sur: melange(fond, encre, 0.14) },
-    { nom: 'désactivé', teinte: melange(fond, encre, 0.34), sur: fond },
+    { nom: 'désactivé', teinte: melange(fond, encre, 0.46), sur: fond },
     { nom: 'sélectionné', teinte: fond, sur: encre },
   ];
   return (
@@ -605,7 +605,27 @@ function EtatsContrastes({ accent, fond, encre }: { accent: string; fond: string
           );
         })}
       </div>
-      <p className="pf-note">Aucun texte invisible : le désactivé reste lisible à 3:1, le sélectionné inverse encre et fond.</p>
+      {(() => {
+        /* Le système se juge lui-même : si un état tombe sous son seuil, il
+           le dit ici, avec le chiffre. Un état mesuré à 2.7:1 et affiché sans
+           commentaire serait pire qu'un état non mesuré. */
+        const faibles = etats
+          .map((e) => ({ ...e, r: contraste(e.teinte, e.sur) }))
+          .filter((e) => e.r < (e.nom === 'désactivé' ? 3 : 4.5));
+        return faibles.length === 0 ? (
+          <p className="pf-note">
+            Aucun texte invisible : le désactivé reste lisible au-dessus de 3:1 (norme des composants
+            désactivés), le sélectionné inverse encre et fond.
+          </p>
+        ) : (
+          <p className="pf-note pf-note-ko">
+            <strong>{faibles.length} état(s) sous le seuil.</strong>{' '}
+            {faibles.map((f) => `${f.nom} à ${f.r.toFixed(2)}:1`).join(', ')}.
+            Éclaircissez l’encre, ou choisissez une correction ci-dessus : le système ne valide pas
+            une combinaison qu’il mesure comme illisible.
+          </p>
+        );
+      })()}
     </div>
   );
 }
