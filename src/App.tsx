@@ -204,8 +204,8 @@ export default function App() {
           la navigation contextuelle dans la barre de bord.
           Ne reste ici que le strict nécessaire : avancer, reculer, revenir au
           présent, et sur mobile la glissière de date. */}
-      {!homeVisible && !art && (
-        <footer ref={footRef} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-2 pb-[4.6rem] sm:pb-[5rem] pt-1" style={{ right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
+      {(
+        <footer ref={footRef} inert={homeVisible || art} aria-hidden={homeVisible || art || undefined} className="absolute bottom-0 left-0 z-20 flex flex-col items-center gap-2 pb-[4.6rem] sm:pb-[5rem] pt-1" style={{ display: homeVisible || art ? 'none' : undefined, right: desktop && proposal ? 470 : 0, transition: 'right .45s cubic-bezier(.2,.8,.2,1)' }}>
           <Voyage compact={!desktop} />
         </footer>
       )}
