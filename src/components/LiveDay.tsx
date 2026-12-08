@@ -12,6 +12,7 @@ import type { LiveState, Moment, Person, WeddingCfg } from '../lib/types';
 import { GLYPH } from './Dial';
 import { Avatar, SimBadge } from './Wedding';
 import ProposalModal from './ProposalModal';
+import { printFiche } from '../lib/fiche';
 
 type DrawerId = null | 'delay' | 'team' | 'guests' | 'travel' | 'planb' | 'memory' | 'journal' | 'info' | 'moment';
 const EMPTY: LiveState = { checkins: {}, headcount: {}, log: [] };
@@ -326,6 +327,10 @@ export default function LiveDay() {
       <div className="card space-y-2"><div className="lbl" style={{ color: 'var(--glow)' }}>Démonstration</div>{['Camille & Gabriel, invités, prestataires, lieux et budget', 'Heure de répétition (mode « Simulation »)', 'Durées de trajet : calculées, pas mesurées', 'Numéros de téléphone et adresses e-mail'].map((x) => <div key={x} className="flex gap-2"><span className="w-1.5 h-1.5 rounded-full mt-2.5 shrink-0" style={{ background: 'var(--glow)' }} />{x}</div>)}</div>
       <div className="card space-y-2"><div className="lbl" style={{ color: '#fcd34d' }}>Non connecté</div>{['Géolocalisation des prestataires ou des invités', 'Messagerie, SMS et e-mail', 'Intelligence artificielle : les propositions viennent du moteur de causalité, par règles'].map((x) => <div key={x} className="flex gap-2"><X size={17} className="shrink-0 mt-1" style={{ color: '#fcd34d' }} />{x}</div>)}</div>
       {wakeOk ? <button className="btn-ghost w-full" onClick={() => setWake(!wake)} aria-pressed={wake}>{wake ? 'Écran maintenu allumé · désactiver' : 'Garder l’écran allumé'}</button> : <p className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>Maintien de l’écran allumé non pris en charge par ce navigateur.</p>}
+      <button className="btn-ghost w-full" onClick={() => { const W = useApp.getState().settings.wedding; if (W && !printFiche(useApp.getState().data, useApp.getState().settings, W)) A().toast('La fenêtre d’impression a été bloquée : autorisez les fenêtres pour imprimer la fiche.', { essential: true }); }}>
+        <BookOpen size={16} className="inline mr-2 -mt-0.5" />Imprimer la fiche du Jour J
+      </button>
+      <p className="text-[0.9rem]" style={{ color: 'var(--dim)' }}>Une page A4 : le déroulé, les lieux, les prestataires, la légende des états et les hypothèses. Elle porte une empreinte : si le programme change, vous saurez laquelle circule.</p>
       <button className="btn-ghost w-full" onClick={resetSim}><RotateCcw size={16} className="inline mr-2 -mt-0.5" />Réinitialiser la simulation et le journal</button>
     </>;
     return null;

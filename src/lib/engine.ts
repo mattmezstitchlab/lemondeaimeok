@@ -1,4 +1,4 @@
-import type { Change, Conflict, Data, Link, Moment, Person, Proposal, Settings, Universe, Venue } from './types';
+import type { Assumed, Change, Conflict, Data, Link, Moment, Person, Proposal, Settings, Universe, Venue } from './types';
 import { newMoment, uid } from './types';
 import { intlLocale } from './i18n';
 import { instancesIn } from './recurrence';
@@ -18,6 +18,23 @@ export function isLocked(m: Moment, people: Record<string, Person>): { locked: b
   if (acc.length) return { locked: true, who: acc.map((p) => people[p.personId]?.name ?? 'un participant') };
   if (m.shareCode && !m.shareOwner && m.sharePerm === 'read') return { locked: true, who: ['le propri\u00e9taire du moment'] };
   return { locked: false, who: [] };
+}
+
+/**
+ * Les risques assumés : un conflit que l'on choisit de ne pas résoudre.
+ *
+ * Le moteur le voit toujours (il ne ment jamais sur l'état des données) mais il
+ * le signale comme assumé, avec sa raison, et ne le propose plus à la résolution.
+ * Aucun conflit n'est masqué : seul son statut change.
+ */
+export interface ConflictWithState extends Conflict { assumed?: Assumed }
+
+export function markAssumed(list: Conflict[], data: Data): ConflictWithState[] {
+  return list.map((c) => {
+    const m = data.moments[baseId(c.a)] || (c.b ? data.moments[baseId(c.b)] : undefined);
+    const a = (m?.assumed || []).find((x) => x.id === c.id || x.id === c.id.split(':').slice(0, 2).join(':'));
+    return a ? { ...c, assumed: a } : c;
+  });
 }
 
 export function findConflicts(data: Data, s: Settings, from: number, to: number): Conflict[] {

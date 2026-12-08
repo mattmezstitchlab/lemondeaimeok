@@ -67,6 +67,20 @@ export interface Participant { personId: string; perm: Perm; rsvp: 'accepted' | 
 export interface Condition { id: string; text: string; met: boolean }
 export interface Recurrence { freq: 'daily' | 'weekly' | 'monthly' | 'yearly'; interval: number; byday?: number[]; until?: number | null; count?: number | null }
 
+/**
+ * Un risque assumé : un conflit que l'on choisit de vivre sans le résoudre.
+ * Ce n'est pas une erreur masquée — c'est un état du futur, déclaré, avec sa raison.
+ * Le moteur le laisse apparaître dans les comptes et le nomme, sans le proposer à la résolution.
+ */
+export interface Assumed {
+  /** Identifiant stable du conflit laissé ouvert. */
+  id: string;
+  /** Le texte du conflit au moment où il a été assumé (le réel peut évoluer). */
+  text: string;
+  reason?: string;
+  at: number;
+}
+
 export interface Moment {
   id: string; owner: string; title: string; description: string; start: number; end: number;
   category: CategoryId; kind: 'normal' | 'travel'; color?: string; status: Status; location: string; project?: string; tags: string[];
@@ -76,6 +90,8 @@ export interface Moment {
   shareCode?: string | null; sharePerm: Perm; shareOwner?: boolean; shareRev?: number;
   music?: { title: string; url?: string }; mode?: TransportMode; riders?: string[]; sound?: SoundCue; lived?: { start: number; end: number; at: number }; universe?: Universe; ring?: RingId; venueId?: string; fromVenue?: string; toVenue?: string; simulated?: boolean; resources?: string[]; attend?: string[]; equipIds?: string[]; guestCount?: number;
   important?: boolean; isDemo?: boolean; remote?: boolean; createdAt: number; updatedAt: number;
+  /** Risques assumés (conflits laissés ouverts par choix), cf. interface Assumed. */
+  assumed?: Assumed[];
   /**
    * Marque d'AFFICHAGE seulement (jamais persistée) : un moment sorti du replay
    * parce que rien ne prouve qu'il a eu lieu. Il reste dans le programme — le

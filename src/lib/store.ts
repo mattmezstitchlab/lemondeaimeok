@@ -126,6 +126,8 @@ export interface AppState {
    * action ne permettait de les écrire. Ces deux actions sont réversibles et
    * symétriques là où le sens l'exige (un parent est aussi un enfant).
    */
+  /** Laisser un risque ouvert, avec sa raison. Réversible (`assumeRisk([ids], null)`). */
+  assumeRisk: (momentIds: string | string[], risk: { id: string; text: string; reason?: string } | null) => void;
   addRel: (from: string, to: string, label: string, o?: { private?: boolean; mirror?: string | null }) => void;
   removeRel: (from: string, to: string, label: string, o?: { mirror?: string | null }) => void;
   setSettings: (patch: Partial<Settings>) => void; setRing: (id: RingId, patch: { on?: boolean }) => void; moveRing: (id: RingId, dir: -1 | 1) => void; setSpaces: (s: Space[]) => void;
@@ -555,6 +557,26 @@ export const useApp = create<AppState>((set, get) => {
     updateLink(id, patch) { get().commit('Modifier une dépendance', (d) => (d.links[id] ? { ...d, links: { ...d.links, [id]: { ...d.links[id], ...patch } } } : d)); },
 
     upsertPerson(p) { get().commit(`Personne : ${p.name}`, (d) => ({ ...d, people: { ...d.people, [p.id]: p } })); },
+    assumeRisk(momentIds, risk) {
+      const ids = Array.isArray(momentIds) ? momentIds : [momentIds];
+      const m = get().data.moments[ids[0]]; if (!m) return;
+      /* L'horodatage est fixé ICI, jamais dans le calcul : `commit` peut rejouer le calcul
+         pour vérifier qu'il est pur — un `Date.now()` à l'intérieur produirait un état
+         différent du diff, et le diff écraserait sa propre écriture. */
+      const at = Date.now();
+      get().commit(risk ? `Risque assumé : « ${m.title} »` : `Risque réexaminé : « ${m.title} »`, (d) => {
+        /* Un conflit se range sur l'un des deux moments concernés : on l'efface des deux. */
+        const moments: Data['moments'] = { ...d.moments };
+        for (const id of ids) {
+          const cur = moments[id]; if (!cur) continue;
+          /* `risk === null` veut dire « réexaminer » : on lève tous les risques assumés
+             portant cet identifiant de conflit, et seulement eux. */
+          const keep = risk ? (cur.assumed || []).filter((x) => x.id !== risk.id) : [];
+          moments[id] = { ...cur, assumed: risk ? [...keep, { id: risk.id, text: risk.text, reason: risk.reason, at }] : keep };
+        }
+        return { ...d, moments };
+      });
+    },
     addRel(from, to, label, o) {
       const d0 = get().data; const a = d0.people[from], b = d0.people[to];
       if (!a || !b || from === to) return;
