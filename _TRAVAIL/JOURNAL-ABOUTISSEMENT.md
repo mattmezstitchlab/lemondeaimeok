@@ -181,6 +181,7 @@ Prouvé : empreinte imprimée `GJBYHP` → « même programme » ; ajout d'un mo
 | `lifeBounds` | 0 | constellation | étendue réelle des vies |
 | `printBook` / fiche | 0 | Jour J → info | fiche A4 imprimable avec empreinte |
 | lecture d'empreinte | — | FOREVER → Conserver | la fiche dit si elle est encore vraie |
+| provenance ICS | 0 (`source` absent) | import → fiche du moment | une heure importée se déclare comme telle |
 | `buildArchive` | 0 | FOREVER → Conserver | dossier autonome réimportable |
 | `chaptersOrdered` (livre) | 0 producteur | `composeBook` | chapitres remplis par les souvenirs |
 | `replayOpen` / `setReplay` | 0 | entrée AIME | film sur les heures réelles |
@@ -192,8 +193,10 @@ Prouvé : empreinte imprimée `GJBYHP` → « même programme » ; ajout d'un mo
 
 - **`Soundtrack.tsx`** : un état `'tentative'` mort. Le moteur musical collaboratif n'existe
   pas et n'a pas été inventé ici.
-- **Import ICS** : fonctionne, mais perd la provenance (un événement importé n'est pas
-  distinct d'un événement saisi).
+- **Import ICS** : ~~perd la provenance~~ → fait. `Moment.source` écrit l'origine ; la
+  fiche du moment et la fiche A4 disent qu'une heure importée n'est pas confirmée.
+  Défaut plus grave corrigé au passage : un événement importé n'avait ni univers, ni
+  ring, ni propriétaire — il était enregistré et **invisible partout**.
 - **`printBook`** : laissé en place, désormais sans contenu pertinent ; la fiche du Jour J
   et l'archive couvrent le besoin. Le code mort n'a pas été supprimé (règle : ne rien retirer).
 - **Backend** : rien n'est synchronisé. Partages, transmissions, mini-site, envoi de médias :
