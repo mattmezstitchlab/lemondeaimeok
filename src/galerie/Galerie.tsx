@@ -597,7 +597,7 @@ function Diagnostic({ inv, verdicts, noter, ouvrir, examiner, surcouche, setSurc
           <div className="font-semibold">Ce que le recensement corrige (et qu’il ne faut pas laisser dans un coin)</div>
           <ul className="text-[0.92rem] space-y-1.5 list-disc pl-5" style={{ color: 'var(--dim)' }}>
             <li><b style={{ color: 'var(--fg)' }}>Dix dimensions ≠ dix anneaux.</b> Le cadran a dix <em>échelles</em> ; les <em>anneaux</em> sont des couches de données, au nombre de dix en univers Vie et de quatorze en univers Mariage. Les deux ont été confondus dans les notes de travail.</li>
-            <li><b style={{ color: 'var(--fg)' }}>19 panneaux déclarés, pas 21.</b> 17 sont montés ; <code>menu</code> et <code>timeline</code> ne le sont pas.</li>
+            <li><b style={{ color: 'var(--fg)' }}>20 panneaux déclarés.</b> 18 sont montés ; <code>menu</code> et <code>timeline</code> ne le sont pas.</li>
             <li><b style={{ color: 'var(--fg)' }}>{AIME_ENTREES.length} entrées AIME.</b> Les quatre gestes de création restent distincts. Les outils regroupés restent accessibles depuis leur espace.</li>
             <li><b style={{ color: 'var(--fg)' }}>« Neuf onglets FOREVER » est faux.</b> `ForeverTab` déclare huit valeurs ; l’écran en rend <b>quatre</b> : Mémoires, Capsules, Livre de vie, Conserver.</li>
             <li><b style={{ color: 'var(--fg)' }}>Le parcours préparer teste maintenant THE WORLD.</b> La carte et la gestion des lieux sont vérifiées par leur navigation réelle. Le mini-site DREAM est remplacé par l’éditeur direct.</li>
