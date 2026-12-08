@@ -6,6 +6,7 @@ import { SiteView } from './MiniSiteViewer';
 export default function WeddingHome() {
   const { st, data, W, dream } = useDream();
   const boot = useApp(s => s.boot);
+  const creating = useApp(s => s.dreamCreate);
   const A = useApp.getState;
   const ready = !!W && !!dream && W.isDemo === false;
   const open = (fn: () => void) => { A().setLanding(false); fn(); };
@@ -16,7 +17,7 @@ export default function WeddingHome() {
   });
   const panel = (p: 'people' | 'budget' | 'sky' | 'memory' | 'map') => open(() => { A().setUniverse('wedding'); A().setPanel(p); });
   return (
-    <main className="fixed inset-0 z-[45] overflow-y-auto" style={{ background: '#fbf9f6', color: '#17151f' }} aria-label="Accueil AIME">
+    <main inert={creating} className="fixed inset-0 z-[45] overflow-y-auto" style={{ background: '#fbf9f6', color: '#17151f' }} aria-label="Accueil AIME">
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8" style={{ background: '#fbf9f6', borderBottom: '1px solid #e4dfd9' }}>
         <button className="font-semibold tracking-[.28em] text-lg" onClick={() => document.getElementById('aime-home-start')?.scrollIntoView()} aria-label="AIME · retour à l’accueil">AIME®</button>
         <div className="flex flex-wrap gap-2 items-center">
@@ -28,8 +29,7 @@ export default function WeddingHome() {
       {boot === 'loading' ? <p className="p-12 text-center" role="status">Chargement de votre espace…</p> : ready && W && dream ? <>
         <nav className="px-5 py-4 sm:px-8 flex flex-wrap items-center gap-2 border-b border-[#e4dfd9]" aria-label="Outils privés des mariés">
           <span className="text-sm font-semibold mr-2">Votre espace privé</span>
-          {([['Programme & ciel', 'sky'], ['Invités & prestataires', 'people'], ['Budget', 'budget'], ['Lieux', 'map'], ['Souvenirs', 'memory']] as const).map(([label, p]) => <button key={p} className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={() => panel(p)}>{label}</button>)}
-          <button className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={() => open(() => { A().setUniverse('wedding'); A().setHorsLoge(true); })}>Jour J</button>
+          {([['Jour J · Programme', 'sky'], ['Invités & prestataires', 'people'], ['Budget', 'budget'], ['Lieux', 'map'], ['Souvenirs', 'memory']] as const).map(([label, p]) => <button key={p} className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={() => panel(p)}>{label}</button>)}
         </nav>
         <p className="px-5 py-3 text-center text-sm" style={{ background: '#eee8de' }}>Aperçu de votre mini-site · Les invités ne voient pas vos outils privés. Cet aperçu ne publie rien.</p>
         <SiteView snap={buildSite(data, W, st, dream)} />
