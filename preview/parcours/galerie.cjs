@@ -82,6 +82,67 @@ const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${
   const statuts = ['Fonctionnel', 'Incomplet', 'Backend', 'Inaccessible', 'Non testé'];
   check('les cinq statuts apparaissent', statuts.every((s) => txt().includes(s)));
 
+  /* ================= LA GALERIE EST-ELLE UTILISABLE ? =================
+     Ces cinq contrôles sont nés d'un défaut réel : `Mount` posait `inert` sur
+     `#root.firstElementChild` en croyant désigner l'application, alors que la
+     galerie REMPLACE l'application dans `#root`. Elle se rendait donc
+     elle-même inerte : plus aucun clic, plus aucun défilement, alors que le
+     DOM était parfait. On vérifie ici ce que l'utilisateur fait vraiment. */
+  const galerie = w.document.getElementById('root').firstElementChild;
+  check('la galerie n’est pas rendue inerte', !!galerie && !galerie.hasAttribute('inert') && qa('[inert]').length === 0);
+
+  /* Le défilement. jsdom ne charge AUCUNE feuille de style pour ce bundle
+     (il est construit en IIFE, sans `index.css`) : lire `getComputedStyle`
+     ne prouverait donc rien. On vérifie la seule chose qui compte et qui soit
+     vraie partout : la galerie est le SEUL conteneur défilant possible. Ses
+     ancêtres sont `body { overflow: hidden }` et `#root` sans défilement ;
+     elle porte `overflow-y-auto` et `fixed inset-0`, donc la molette la
+     trouve. Si elle était `inert` ou recouverte, elle ne défilerait pas —
+     c'est ce que ce contrôle protège, avec le suivant. */
+  const classes = galerie ? String(galerie.className) : '';
+  check('la galerie est le seul conteneur défilant, et il est actif',
+    /overflow-y-auto/.test(classes) && /fixed/.test(classes) && /inset-0/.test(classes)
+    && !galerie.hasAttribute('inert') && qa('[role="main"][aria-label^="AIME"]').length === 1);
+
+  /* Un verdict enregistré est un clic qui agit sur le store local. */
+  const boutonVerdict = qa('button').filter((b) => (b.textContent || '').trim() === 'Validé')[0];
+  let verdictOk = false;
+  if (boutonVerdict) {
+    click(boutonVerdict); await wait(300);
+    try { verdictOk = /"dial":"valide"/.test(w.localStorage.getItem('aime:galerie:verdicts') || ''); } catch { verdictOk = false; }
+    click(boutonVerdict); await wait(200); /* on rend l'inventaire à son état d'origine */
+  }
+  check('un verdict s’enregistre au clic', verdictOk);
+
+  /* Les trois onglets répondent réellement. */
+  const onglet = (nom) => qa('button').find((b) => (b.textContent || '').trim().startsWith(nom));
+  let navigation = true;
+  for (const [nom, marqueur] of [['Examen', /Choisir un écran|Emplacement/], ['Diagnostic', /19 panneaux|Diagnostic/], ['Inventaire', /Anneaux/]]) {
+    const b = onglet(nom);
+    if (!b) { navigation = false; break; }
+    click(b); await wait(500);
+    if (!marqueur.test(txt())) navigation = false;
+  }
+  check('les trois onglets répondent', navigation);
+
+  /* Ouvrir puis fermer un aperçu, et vérifier que la galerie reste pilotable.
+     On prend « THE WORLD » : c'est un écran qui rend ses voisins inertes, le
+     pire cas possible. */
+  const carteMonde = qa('article').find((a) => (a.querySelector('h3')?.textContent || '').trim() === 'THE WORLD');
+  const boutonMonde = carteMonde && [...carteMonde.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Ouvrir');
+  let apercuOk = false;
+  if (boutonMonde) {
+    click(boutonMonde); await wait(1000);
+    const ouvert = !!w.document.querySelector('[role="dialog"][aria-label^="Aperçu"]');
+    const aucunInerte = qa('[inert]').length === 0;
+    const fermer = qa('button').find((b) => /Fermer/.test(b.textContent || ''));
+    if (fermer) { click(fermer); await wait(600); }
+    const referme = !w.document.querySelector('[role="dialog"][aria-label^="Aperçu"]');
+    const toujoursPilotable = qa('[inert]').length === 0;
+    apercuOk = ouvert && aucunInerte && !!fermer && referme && toujoursPilotable;
+  }
+  check('un aperçu s’ouvre et se ferme sans jamais bloquer la galerie', apercuOk);
+
   /* ---------- les véritables écrans, reconnaissables à leur propre texte ---------- */
   const preuves = [
     /* [nom exact de la carte, texte que SEUL le vrai composant écrit] */
