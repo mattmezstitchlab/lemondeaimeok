@@ -3,7 +3,20 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { PortraitInput, useDream, isReal } from './DreamCommon';
-import { uploadFile } from '../lib/upload';
+// Les portraits de cette préproduction sont préparés localement, sans API de téléversement.
+async function localPortrait(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url;
+    await new Promise<void>((ok, fail) => { if (img.complete && img.naturalWidth) ok(); else { img.onload = () => ok(); img.onerror = () => fail(new Error('Image non lisible')); } });
+    const ratio = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * ratio)); c.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+    const ctx = c.getContext('2d'); if (!ctx) throw new Error('Conversion d’image indisponible');
+    ctx.fillStyle = '#fbf9f6'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', 0.72); if (data.length > 350000 || !data.startsWith('data:image/jpeg')) throw new Error('Image trop complexe, choisissez une autre photo');
+    return data;
+  } finally { URL.revokeObjectURL(url); }
+}
 import { fmtLong, zoned } from '../lib/tz';
 
 export default function DreamCreate() {
@@ -18,13 +31,13 @@ export default function DreamCreate() {
     let ts: number | null = null; if (!unknown && date) { const [y, m, d] = date.split('-').map(Number); ts = zoned(y, m, d, 14, 0, 0, st.tz); }
     void (async () => {
       setBusy(true); const urls: [string | undefined, string | undefined] = [undefined, undefined];
-      for (const i of [0, 1] as const) { const f = files[i]; if (f) { try { urls[i] = (await uploadFile(f, A().workspace)).url; } catch (er) { A().toast(`Portrait ${i + 1} non enregistré : ${(er as Error).message}`, { essential: true }); } } }
+      try { for (const i of [0, 1] as const) { const f = files[i]; if (f) urls[i] = await localPortrait(f); } } catch (er) { setErr((er as Error).message); setBusy(false); return; }
       A().createWorld({ names: [n1, n2], date: ts, place: place.trim(), portraits: urls });
       setReveal({ names: [n1, n2], date: ts ? fmtLong(ts, st.tz) : 'Date à définir', place: place.trim() }); setBusy(false);
-      t.current = setTimeout(() => { A().setDreamCreate(false); A().openDream('lobby'); }, 5200);
+      t.current = setTimeout(() => { A().setDreamCreate(false); A().setLanding(true); }, 100);
     })();
   };
-  const skip = () => { clearTimeout(t.current); A().setDreamCreate(false); A().openDream('lobby'); };
+  const skip = () => { clearTimeout(t.current); A().setDreamCreate(false); A().setLanding(true); };
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="fixed inset-0 z-[66] overflow-y-auto" style={{ background: '#e9e1da', color: '#fff' }} role="dialog" aria-label="Imaginez votre mariage">
       <motion.div className="absolute inset-0" initial={{ scale: 1.08 }} animate={{ scale: reveal ? 1 : 1.03 }} transition={{ duration: 6, ease: 'easeOut' }} style={{ backgroundImage: 'url(/dream/visage.jpg)', backgroundSize: 'cover', backgroundPosition: '72% center' }} />
@@ -49,7 +62,7 @@ export default function DreamCreate() {
                   </div>
                   {err && <p className="text-[0.95rem]" style={{ color: '#fde68a' }} role="alert">{err}</p>}
                 </div>
-                <div className="pt-5 pb-1"><button className="rounded-full px-9 py-3.5 text-[1.05rem] font-semibold w-full sm:w-auto sm:min-w-[15rem]" style={{ background: '#fff', color: '#111' }} disabled={busy}>{busy ? 'Un instant…' : 'Révéler notre monde'}</button></div>
+                <div className="pt-5 pb-1"><button className="rounded-full px-9 py-3.5 text-[1.05rem] font-semibold w-full sm:w-auto sm:min-w-[15rem]" style={{ background: '#fff', color: '#111' }} disabled={busy}>{busy ? 'Un instant…' : 'Créer notre mini-site'}</button></div>
               </>}
             </div>
           </motion.form>
@@ -58,7 +71,7 @@ export default function DreamCreate() {
             <motion.div initial={{ opacity: 0, letterSpacing: '1em' }} animate={{ opacity: 0.9, letterSpacing: '0.5em' }} transition={{ duration: 1.6 }} className="text-[0.78rem] uppercase">Votre monde prend forme</motion.div>
             {reveal.names.map((n, i) => <motion.div key={i} initial={{ opacity: 0, y: 30, filter: 'blur(14px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.7 + i * 0.9, duration: 1.4 }} className="serif leading-none" style={{ fontSize: 'clamp(3.4rem, 15vw, 9rem)', fontStyle: i ? 'normal' : 'italic', fontWeight: 400 }}>{n}</motion.div>)}
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.8, duration: 1.2 }} className="text-[1.15rem] tracking-[.1em]">{reveal.date}{reveal.place ? ` · ${reveal.place}` : ''}</motion.div>
-            <motion.button initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} transition={{ delay: 3.4 }} className="mt-6 text-[0.9rem] underline underline-offset-4" onClick={skip}>Entrer dans votre salon</motion.button>
+            <motion.button initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} transition={{ delay: 3.4 }} className="mt-6 text-[0.9rem] underline underline-offset-4" onClick={skip}>Voir notre mini-site</motion.button>
           </motion.div>
         )}
       </AnimatePresence>
