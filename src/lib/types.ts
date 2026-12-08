@@ -30,7 +30,9 @@ export type SiteMode = 'private' | 'guest' | 'public';
 export type SiteSection = 'poster' | 'couple' | 'countdown' | 'program' | 'info' | 'venues' | 'rsvp' | 'photos' | 'music' | 'messages' | 'contrib';
 export interface MiniSite { mode: SiteMode; code?: string; pin?: string; sections: Record<SiteSection, boolean>; welcome?: string; couple?: string; info?: string; momentIds: string[]; venueIds: string[]; photos: string[]; trackIds: string[]; publishedAt?: number }
 export interface DreamCfg { created: number; dateKnown: boolean; place: string; story?: string; poster: DreamPoster; milestones: Milestone[]; mini: MiniSite; chapters: Record<string, { title?: string; text?: string; photo?: string }>; asked: Record<string, 'done' | 'skip'>; demo?: boolean; photos?: string[] }
+export interface SeatingTable { number: number; name: string; shape: 'round' | 'rectangle'; capacity: number | null }
 export interface WeddingCfg {
+  seatingTables?: SeatingTable[];
   dream?: DreamCfg; isDemo?: boolean;
   live?: LiveState; previewShare?: { code: string; at: number }; plans?: Record<string, Plan>; music?: SoundLib;
   names: [string, string]; date: number; budget: number; guestsTarget: number; contribOpen?: boolean; rings: { id: RingId; on: boolean }[];
