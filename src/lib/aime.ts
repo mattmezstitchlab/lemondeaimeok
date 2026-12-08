@@ -13,7 +13,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  CalendarHeart, CloudSun, Compass, GitBranch, History, Image as ImageIcon,
+  CloudSun, Compass, GitBranch, History, Image as ImageIcon,
   Layers, Music2, Settings2, Share2, Sparkles, TriangleAlert, Users, Wallet,
 } from 'lucide-react';
 import { useApp, type Panel } from './store';
@@ -51,7 +51,7 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
 
   const ai: AimeEntry[] = [
     {
-      id: 'ciel', label: 'Programme & ciel', hint: 'Moments de la journée, lumière et météo.',
+      id: 'ciel', label: 'Jour J · Programme', hint: 'Moments, ciel, coordination et météo.',
       icon: CloudSun, keep: () => true,
       run: () => A().setPanel('sky'),
     },
@@ -70,11 +70,6 @@ export function aimeEntries(): Record<'ai' | 'me', AimeEntry[]> {
       id: 'personnes', label: 'Personnes', hint: 'Invités, familles, prestataires : le temps des autres.',
       icon: Users, keep: (u) => u.wedding,
       run: () => A().setPanel('people'),
-    },
-    {
-      id: 'jourj', label: 'Jour J', hint: 'Déroulé réel, coordination et musique en direct.',
-      icon: CalendarHeart, keep: (u) => u.wedding && u.hasWedding,
-      run: () => { close(); A().setHorsLoge(true); },
     },
   ];
 
