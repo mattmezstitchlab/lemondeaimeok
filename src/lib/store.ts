@@ -22,7 +22,7 @@ const LS = 'horsloge:v1';
 const ANON = 'horsloge:anon';
 export type DreamTab = 'lobby' | 'poster' | 'countdown' | 'minisite';
 export type ForeverTab = 'memories' | 'replay' | 'rings' | 'capsules' | 'constellation' | 'book' | 'map' | 'transmit';
-export type Panel = null | 'forever' | 'dream' | 'menu' | 'search' | 'rings' | 'settings' | 'journal' | 'conflicts' | 'memory' | 'account' | 'timeline' | 'soundtrack' | 'spaces' | 'people' | 'person' | 'map' | 'budget' | 'scenarios' | 'sky';
+export type Panel = null | 'forever' | 'dream' | 'menu' | 'search' | 'rings' | 'settings' | 'journal' | 'conflicts' | 'memory' | 'account' | 'timeline' | 'soundtrack' | 'spaces' | 'people' | 'seating' | 'person' | 'map' | 'budget' | 'scenarios' | 'sky';
 export const ringsOf = (s: Settings) => (s.universe === 'wedding' && s.wedding ? s.wedding.rings : s.rings);
 export const wedOn = (s: Settings) => s.universe === 'wedding' && !!s.wedding;
 export const wedDefaults = (s: Settings): Partial<Moment> => (wedOn(s) ? { universe: 'wedding', ring: 'moments', resources: ['programme'], project: 'Mariage' } : {});
