@@ -194,13 +194,14 @@ export function ConflictsSheet() {
   }, [all, only]);
   const resolve = (c: (typeof list)[number]) => { const p = resolveConflict(data, st, c); if (!p) { A().toast('Aucune solution automatique : modifiez l’un des moments.', { essential: true }); return; } A().setPanel(null); A().setProposal(p, p.title); };
   const nHard = list.filter((c) => c.hard && !c.assumed).length;
+  const nUnresolved = raw.filter((c) => !c.assumed && (c.hard || c.type === 'condition')).length;
   const nRisk = raw.filter((c) => c.type === 'condition').length;
   const nAssumed = raw.filter((c) => c.assumed).length;
   return (
     <Sheet title={only === 'risk' ? 'À risque' : 'Conflits & risques'} kicker={st.universe === 'wedding' ? 'Moteur de causalité · jusqu’au jour J' : 'Moteur de causalité · 14 prochains jours'}>
-      {(nRisk > 0 || nAssumed > 0) && <div className="flex gap-1.5 flex-wrap">
-        <button className={`chip ${only === 'all' ? 'chip-on' : ''}`} onClick={() => setOnly('all')}>À résoudre · {nHard + nRisk}</button>
-        <button className={`chip ${only === 'risk' ? 'chip-on' : ''}`} onClick={() => setOnly('risk')} style={{ color: only === 'risk' ? undefined : '#ff6b57' }}>À risque · {nRisk}</button>
+      {<div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filtrer les conflits et risques">
+        <button className={`chip ${only === 'all' ? 'chip-on' : ''}`} aria-pressed={only === 'all'} onClick={() => setOnly('all')}>À résoudre · {nUnresolved}</button>
+        <button className={`chip ${only === 'risk' ? 'chip-on' : ''}`} aria-pressed={only === 'risk'} onClick={() => setOnly('risk')} style={{ color: only === 'risk' ? undefined : '#ff6b57' }}>À risque · {nRisk}</button>
       </div>}
       {nAssumed > 0 && <span className="chip" style={{ cursor: 'default' }} title="Visibles ci-dessous, comptés à part : ils ne demandent plus rien.">Assumés · {nAssumed}</span>}
       {list.length === 0 ? <div className="card text-center py-14"><div className="serif text-3xl mb-2">{only === 'risk' ? 'Aucune condition en attente.' : 'Tout est en harmonie.'}</div><p style={{ color: 'var(--dim)' }}>{only === 'risk' ? 'Chaque condition déclarée sur vos moments est remplie.' : 'Aucun chevauchement, délai insuffisant ni indisponibilité détecté.'}</p></div> : <>
@@ -246,6 +247,10 @@ export function MemorySheet() {
   const label = mode === 'day' ? fmtDay(f, st.tz) : mode === 'month' ? fmt(f, st.tz, { month: 'long', year: 'numeric' }) : mode === 'year' ? String(p.y) : `${st.birthYear} → aujourd'hui`;
   return (
     <Sheet title="Mémoire vivante" kicker={label} wide>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Les espaces de mémoire">
+        <button className="btn-ghost" onClick={() => A().openForever()}>Livre de vie & capsules</button>
+        {!!st.wedding && <button className="btn-ghost" onClick={() => A().setReplay(true)}>Revoir la journée</button>}
+      </div>
       <div className="flex gap-1.5">{([['day', 'Jour'], ['month', 'Mois'], ['year', 'Année'], ['life', 'Vie entière']] as const).map(([k, l]) => <button key={k} className={`chip ${mode === k ? 'chip-on' : ''}`} onClick={() => setMode(k)}>{l}</button>)}</div>
       {anniv.length > 0 && <div><div className="lbl">Anniversaires & moments qui reviennent</div><div className="flex flex-wrap gap-1.5">{anniv.map((m) => <button key={m.id} className="chip" onClick={() => A().reveal(m.id, m.start)}>{m.title} · {fmt(m.start, st.tz, { day: 'numeric', month: 'long' })}</button>)}</div></div>}
       {thatDay.length > 0 && <div><div className="lbl">Ce jour-là, les autres années</div>{thatDay.map((m) => <button key={m.id} onClick={() => A().reveal(m.id)} className="w-full text-left rounded-xl border px-3 py-2 mb-1.5" style={{ borderColor: 'var(--faint)' }}><div className="text-sm">{m.title}</div><div className="text-[11px]" style={{ color: 'var(--dim)' }}>{parts(m.start, st.tz).y}</div></button>)}</div>}

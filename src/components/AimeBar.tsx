@@ -141,15 +141,15 @@ function Sheet({ side, entries, u, onPick }: { side: 'ai' | 'me'; entries: AimeE
   const list = entries.filter((e) => e.keep(u));
   const groups: { label: string; items: AimeEntry[] }[] = side === 'ai'
     ? [
-      { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'carte', 'conflits', 'risques'].includes(e.id)) },
-      { label: 'Les autres', items: list.filter((e) => ['personnes', 'lieux'].includes(e.id)) },
-      { label: 'Leur temps', items: list.filter((e) => ['live', 'jourj'].includes(e.id)) },
+      { label: 'Le monde', items: list.filter((e) => ['ciel', 'monde', 'conflits'].includes(e.id)) },
+      { label: 'Les autres', items: list.filter((e) => ['personnes'].includes(e.id)) },
+      { label: 'Leur temps', items: list.filter((e) => ['jourj'].includes(e.id)) },
     ]
     : [
       { label: 'Ce que je vis', items: list.filter((e) => ['anneaux', 'soundtrack', 'budget', 'scenarios', 'salon'].includes(e.id)) },
-      { label: 'Ce dont je me souviens', items: list.filter((e) => ['memoire', 'forever', 'replay', 'journal'].includes(e.id)) },
+      { label: 'Ce dont je me souviens', items: list.filter((e) => ['memoire', 'journal'].includes(e.id)) },
       { label: 'Ce que je partage', items: list.filter((e) => ['espaces'].includes(e.id)) },
-      { label: 'Ce qui me définit', items: list.filter((e) => ['origines', 'reglages'].includes(e.id)) },
+      { label: 'Ce qui me définit', items: list.filter((e) => ['reglages'].includes(e.id)) },
     ];
   return (
     <motion.div

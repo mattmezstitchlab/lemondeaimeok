@@ -22,9 +22,14 @@ const { w, wait, qa, txt, click, check, done } = boot();
   const tabs = qa('[role="tab"]').map(b => b.textContent.trim());
   check('le mini-site des mariés s’ouvre avec les trois onglets utiles, sans affiche ni bande-annonce', txt().length > 250 && tabs.includes('Mon mariage') && tabs.includes('Compte à rebours') && tabs.includes('Mini-site') && !tabs.includes('Affiche') && !qa('button').some(b => /bande-annonce/i.test(b.textContent)));
   w.__store.getState().setDreamTab('lobby'); w.__store.getState().setPanel(null); await wait(400);
-  w.__store.setState({ worldOpen: true }); await wait(1400);
-  check('le salon (WorldScreen) s’ouvre', txt().length > 300);
-  w.__store.setState({ worldOpen: false }); await wait(400);
+  click(qa('button').find((b) => b.textContent.trim() === 'AI')); await wait(400);
+  const ai = qa('.aime-row-l').map((b) => b.textContent.trim());
+  click(qa('.aime-row').find((b) => b.querySelector('.aime-row-l')?.textContent === 'Carte & lieux')); await wait(1400);
+  const world = w.__store.getState().worldOpen && qa('[aria-label="THE WORLD"]').length === 1;
+  click(qa('button').find((b) => b.textContent.trim() === 'Gérer les lieux')); await wait(700);
+  const map = w.__store.getState().panel === 'map' && !w.__store.getState().worldOpen;
+  w.__store.getState().setPanel(null); await wait(400);
+  check('AI : 5 entrées, carte et lieux réunis, sans perte d’accès', ai.length === 5 && ai.includes('Conflits & risques') && ai.includes('Jour J') && !ai.includes('À risque') && !ai.includes('Mode LIVE') && world && map);
 
   /* ---- un événement venu d'un calendrier ---- */
   const dstr = new Date(base).toISOString().slice(0, 10).replace(/-/g, '');

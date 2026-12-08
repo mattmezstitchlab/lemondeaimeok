@@ -36,6 +36,7 @@ export default function ForeverPage() {
 
   return (
     <Page kicker="Forever" title="Mémoire long terme" wide onClose={() => A().setPanel(null)}>
+      <button className="btn-ghost mb-4" onClick={() => A().setPanel('memory')}>Retour à la mémoire</button>
       <div className="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
         {([['memories', 'Mémoires'], ['capsules', 'Capsules'], ['book', 'Livre de vie'], ['keep', 'Conserver']] as const).map(([id, l]) => (
           <button key={id} className={`chip ${tab === id ? 'chip-on' : ''}`} onClick={() => setTab(id)}>{l}</button>

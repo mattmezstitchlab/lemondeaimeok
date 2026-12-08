@@ -77,7 +77,7 @@ export const FAMILLES: Famille[] = [
   { id: 'plein-ecran', titre: 'Les surfaces plein écran', sous: 'Ce qui recouvre tout : le monde, le jour J, la mémoire, le film.', ordre: 3, rendu: 'fiche' },
   { id: 'fenetres', titre: 'Les fenêtres et formulaires', sous: 'Fiches, propositions, commandes, sous-fenêtres.', ordre: 4, rendu: 'fiche' },
   { id: 'minisite', titre: 'Le mini-site événementiel', sous: 'Le même moteur, rendu pour les visiteurs, les invités, les proches.', ordre: 5, rendu: 'fiche' },
-  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 21 entrées et les quatre gestes du +.', ordre: 6 },
+  { id: 'aime', titre: 'AI · + · ME', sous: 'La pilule signature, ses 14 entrées et les quatre gestes du +.', ordre: 6 },
   { id: 'dimensions', titre: 'Les dix dimensions', sous: 'Les échelles de temps, et les anneaux qui les allument.', ordre: 7 },
   { id: 'menus', titre: 'Menus et sous-menus', sous: 'Barre du haut, barre d’outils, dock THE WORLD, groupes AI et ME.', ordre: 8 , rendu: 'fiche' },
   { id: 'etats', titre: 'États vides et états remplis', sous: 'Ce que dit l’application quand il n’y a rien, et quand tout est là.', ordre: 9 },
@@ -188,12 +188,12 @@ export const ECRANS: Ecran[] = [
   {
     id: 'conflicts', nom: 'Conflits et risques', fonction: 'Ce que le moteur voit se heurter, et pourquoi — avec la possibilité d’assumer un risque nommé.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-conflicts',
-    fiche: { composant: 'Panels.tsx · ConflictsSheet', emplacement: 'AI › Conflits, AI › À risque.', dependances: ['moments de l’univers courant', 'règles'], roles: ['propriétaire'], reste: 'Dix-sept tests couvrent la détection et l’assomption de risque (dont le correctif de fenêtre).' },
+    fiche: { composant: 'Panels.tsx · ConflictsSheet', emplacement: 'AI › Conflits & risques, puis filtre À risque.', dependances: ['moments de l’univers courant', 'règles'], roles: ['propriétaire'], reste: 'Dix-sept tests couvrent la détection et l’assomption de risque (dont le correctif de fenêtre).' },
   },
   {
     id: 'memory', nom: 'Mémoire vivante', fonction: 'Les photos, textes et sons laissés par les moments.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-memory',
-    fiche: { composant: 'Panels.tsx · MemorySheet', emplacement: 'ME › Mémoire vivante.', dependances: ['médias rattachés aux moments'], roles: ['propriétaire'], reste: 'Les 3 Mo maximum par média sont une limite d’aperçu local, pas du moteur.' },
+    fiche: { composant: 'Panels.tsx · MemorySheet', emplacement: 'ME › Mémoire.', dependances: ['médias rattachés aux moments'], roles: ['propriétaire'], reste: 'Les 3 Mo maximum par média sont une limite d’aperçu local, pas du moteur.' },
   },
   {
     id: 'search', nom: 'Recherche universelle', fonction: 'Retrouver un moment, une personne, un lieu — et dire une intention en langage naturel.',
@@ -228,7 +228,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'map', nom: 'Carte et lieux', fonction: 'Les lieux du mariage, leurs horaires, leurs accès — et leur plan intérieur.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-map',
-    fiche: { composant: 'Wedding.tsx · MapSheet', emplacement: 'AI › Carte et lieux (univers mariage).', dependances: ['lieux du mariage', 'tuiles OpenStreetMap (facultatif)'], roles: ['propriétaire', 'collaborateur'] },
+    fiche: { composant: 'Wedding.tsx · MapSheet', emplacement: 'AI › Carte & lieux › Gérer les lieux (univers mariage).', dependances: ['lieux du mariage', 'tuiles OpenStreetMap (facultatif)'], roles: ['propriétaire', 'collaborateur'] },
   },
   {
     id: 'budget', nom: 'Budget', fonction: 'La valeur du temps : estimé en pointillé, confirmé en trait plein. Aucun paiement.',
@@ -248,7 +248,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'forever', nom: 'FOREVER — mémoire long terme', fonction: 'Capsules scellées, livre de vie, transmission. Ce qui reste quand le temps passe.',
     famille: 'panneaux', statut: 'fonctionnel', scene: 's-forever',
-    fiche: { composant: 'Forever.tsx', emplacement: 'ME › Forever (4 onglets).', dependances: ['mariage actif pour les capsules'], roles: ['propriétaire', 'famille'], reste: 'Quatre onglets : Mémoires, Capsules, Livre de vie, Conserver.' },
+    fiche: { composant: 'Forever.tsx', emplacement: 'ME › Mémoire › Livre de vie & capsules (4 onglets).', dependances: ['mariage actif pour les capsules'], roles: ['propriétaire', 'famille'], reste: 'Quatre onglets : Mémoires, Capsules, Livre de vie, Conserver.' },
   },
   {
     id: 'soundtrack', nom: 'SOUNDTRACK', fonction: 'La partition du mariage, négociée avec les artistes : interventions, statuts, morceaux.',
@@ -265,27 +265,27 @@ export const ECRANS: Ecran[] = [
   {
     id: 'replay', nom: 'Replay', fonction: 'Revoir la journée telle qu’elle a eu lieu, pas telle qu’elle était prévue.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-replay',
-    fiche: { composant: 'Preview.tsx · PreviewOwner (replay)', emplacement: 'ME › Replay.', dependances: ['mariage actif', 'au moins un moment vécu (lived)'], roles: ['propriétaire'], reste: 'Exige un mariage actif ET un vécu : c’est une lecture stricte assumée (« on n’affirme pas ce qu’on n’a pas observé »), pas un bug.' },
+    fiche: { composant: 'Preview.tsx · PreviewOwner (replay)', emplacement: 'ME › Mémoire › Revoir la journée.', dependances: ['mariage actif', 'au moins un moment vécu (lived)'], roles: ['propriétaire'], reste: 'Exige un mariage actif ET un vécu : c’est une lecture stricte assumée (« on n’affirme pas ce qu’on n’a pas observé »), pas un bug.' },
   },
   {
     id: 'world', nom: 'THE WORLD', fonction: 'Carte plein écran : lieux, trajets, présence, plans intérieurs, covoiturage.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-world',
-    fiche: { composant: 'World.tsx · WorldScreen', emplacement: 'AI › THE WORLD.', dependances: ['lieux', 'OpenStreetMap (facultatif)', 'position autorisée si demandée'], roles: ['propriétaire', 'invité', 'collaborateur'], reste: 'Le 9e panneau de `preparer.cjs` ouvre le salon : c’est le mini-site, pas THE WORLD. Aucune vérification ne l’ouvre.' },
+    fiche: { composant: 'World.tsx · WorldScreen', emplacement: 'AI › Carte & lieux.', dependances: ['lieux', 'OpenStreetMap (facultatif)', 'position autorisée si demandée'], roles: ['propriétaire', 'invité', 'collaborateur'], reste: 'Le 9e panneau de `preparer.cjs` ouvre le salon : c’est le mini-site, pas THE WORLD. Aucune vérification ne l’ouvre.' },
   },
   {
     id: 'liveday', nom: 'Jour J · Live', fonction: 'Le déroulé réel, heure par heure : pointages, effectifs, journal, alimentation à chaud.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-liveday',
-    fiche: { composant: 'LiveDay.tsx', emplacement: 'AI › Jour J · Live.', dependances: ['mariage actif'], roles: ['propriétaire', 'coordinateur'], reste: 'Dépend du couple `universe === wedding` ET `settings.wedding` : la double condition est volontaire.' },
+    fiche: { composant: 'LiveDay.tsx', emplacement: 'AI › Jour J.', dependances: ['mariage actif'], roles: ['propriétaire', 'coordinateur'], reste: 'Dépend du couple `universe === wedding` ET `settings.wedding` : la double condition est volontaire.' },
   },
   {
     id: 'constellation', nom: 'Constellation de vie', fonction: 'Les générations et les liens privés : voir la famille comme un ciel.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-constellation',
-    fiche: { composant: 'Constellation.tsx', emplacement: 'ME › Forever › Constellation.', dependances: ['personnes et relations'], roles: ['propriétaire', 'famille'], reste: 'Les liens marqués privés ne s’affichent que si on les demande : c’est le seul endroit où ils existent.' },
+    fiche: { composant: 'Constellation.tsx', emplacement: 'ME › Mémoire › Constellation.', dependances: ['personnes et relations'], roles: ['propriétaire', 'famille'], reste: 'Les liens marqués privés ne s’affichent que si on les demande : c’est le seul endroit où ils existent.' },
   },
   {
     id: 'soundlive', nom: 'Mode LIVE', fonction: 'DJ et musiciens en direct : coordination, retards, programme de la soirée.',
     famille: 'plein-ecran', statut: 'non-teste', scene: 's-soundlive',
-    fiche: { composant: 'SoundLive.tsx', emplacement: 'AI › Mode LIVE.', dependances: ['interventions musicales'], roles: ['propriétaire', 'artiste'], reste: 'Sans intervention musicale, il affiche « Aucune intervention attribuée » : c’est honnête, pas cassé.' },
+    fiche: { composant: 'SoundLive.tsx', emplacement: 'AI › Jour J › Musique.', dependances: ['interventions musicales'], roles: ['propriétaire', 'artiste'], reste: 'Sans intervention musicale, il affiche « Aucune intervention attribuée » : c’est honnête, pas cassé.' },
   },
   {
     id: 'trailer', nom: 'Bande-annonce', fonction: 'Votre mariage en chapitres, avec musique, photos et récit.',
@@ -472,7 +472,7 @@ export const ECRANS: Ecran[] = [
   {
     id: 'cond-horsloge', nom: 'Jour J conditionnel', fonction: 'Cet écran n’existe que si l’univers est mariage ET qu’un mariage existe.',
     famille: 'conditions', statut: 'fonctionnel', scene: 's-liveday',
-    fiche: { composant: 'App.tsx (double condition)', emplacement: 'AI › Jour J · Live.', dependances: ['universe === wedding', 'settings.wedding'], roles: ['propriétaire'], reste: 'La double condition est volontaire : elle empêche d’ouvrir un jour J sans mariage.' },
+    fiche: { composant: 'App.tsx (double condition)', emplacement: 'AI › Jour J.', dependances: ['universe === wedding', 'settings.wedding'], roles: ['propriétaire'], reste: 'La double condition est volontaire : elle empêche d’ouvrir un jour J sans mariage.' },
   },
 
   /* ------------------------------------------------------- univers */
@@ -553,26 +553,19 @@ export interface AimeEntree { id: string; cote: 'ai' | 'me'; label: string; hint
 
 export const AIME_ENTREES: AimeEntree[] = [
   { id: 'ciel', cote: 'ai', label: 'Ciel & temps', hint: 'La lumière réelle, la météo, les phases du jour.', univers: 'tous' },
-  { id: 'conflits', cote: 'ai', label: 'Conflits', hint: 'Ce que le moteur voit se heurter, et pourquoi.', univers: 'tous' },
-  { id: 'risques', cote: 'ai', label: 'À risque', hint: 'Ce qui pourrait ne pas tenir : conditions non remplies, logistique fragile.', univers: 'tous' },
-  { id: 'monde', cote: 'ai', label: 'THE WORLD', hint: 'Carte plein écran : lieux, trajets, présence.', univers: 'tous' },
-  { id: 'carte', cote: 'ai', label: 'La carte au centre', hint: 'Poser le monde au cœur du cadran.', univers: 'tous' },
+  { id: 'conflits', cote: 'ai', label: 'Conflits & risques', hint: 'Chevauchements, conditions en attente et solutions.', univers: 'tous' },
+  { id: 'monde', cote: 'ai', label: 'Carte & lieux', hint: 'Lieux, trajets, présence et carte au cœur du cadran.', univers: 'tous' },
   { id: 'personnes', cote: 'ai', label: 'Personnes', hint: 'Invités, familles, prestataires : le temps des autres.', univers: 'mariage' },
-  { id: 'lieux', cote: 'ai', label: 'Carte & lieux', hint: 'Les lieux du mariage, leurs horaires, leurs accès.', univers: 'mariage' },
-  { id: 'live', cote: 'ai', label: 'Mode LIVE', hint: 'DJ et musiciens, en direct.', univers: 'mariage' },
-  { id: 'jourj', cote: 'ai', label: 'Jour J · Live', hint: 'Le déroulé réel, heure par heure.', univers: 'mariage' },
+  { id: 'jourj', cote: 'ai', label: 'Jour J', hint: 'Déroulé réel, coordination et musique en direct.', univers: 'mariage' },
   { id: 'anneaux', cote: 'me', label: 'Anneaux', hint: 'Quelles couches de temps afficher sur le cadran.', univers: 'tous' },
-  { id: 'memoire', cote: 'me', label: 'Mémoire vivante', hint: 'Photos, textes et sons laissés par les moments.', univers: 'tous' },
-  { id: 'forever', cote: 'me', label: 'Forever', hint: 'Capsules scellées, livre de vie, transmissions.', univers: 'tous' },
-  { id: 'replay', cote: 'me', label: 'Replay', hint: 'Revoir la journée telle qu’elle a eu lieu, pas telle qu’elle était prévue.', univers: 'mariage' },
+  { id: 'memoire', cote: 'me', label: 'Mémoire', hint: 'Souvenirs, replay, capsules et transmission.', univers: 'tous' },
   { id: 'journal', cote: 'me', label: 'Historique', hint: 'Chaque modification, annulable, réversible.', univers: 'tous' },
-  { id: 'origines', cote: 'me', label: 'Origines', hint: 'L’année de naissance qui ouvre l’échelle d’une vie.', univers: 'tous' },
   { id: 'soundtrack', cote: 'me', label: 'Soundtrack', hint: 'La partition du mariage, négociée avec les artistes.', univers: 'mariage' },
   { id: 'budget', cote: 'me', label: 'Budget', hint: 'La valeur du temps : estimé, confirmé, encaissé.', univers: 'mariage' },
   { id: 'scenarios', cote: 'me', label: 'Scénarios', hint: 'Et si ? Déplacer le réel, voir les conséquences.', univers: 'mariage' },
   { id: 'salon', cote: 'me', label: 'Mon mariage', hint: 'Programme, préparatifs, compte à rebours et mini-site.', univers: 'mariage' },
   { id: 'espaces', cote: 'me', label: 'Espaces partagés', hint: 'Le temps partagé avec d’autres.', univers: 'tous' },
-  { id: 'reglages', cote: 'me', label: 'Réglages', hint: 'Langue, apparence, fuseaux, intégrations, données.', univers: 'tous' },
+  { id: 'reglages', cote: 'me', label: 'Réglages', hint: 'Identité, origines, langue, apparence et données.', univers: 'tous' },
 ];
 
 /** Les onze sections du mini-site, avec leur état par défaut. */
