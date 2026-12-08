@@ -385,3 +385,32 @@ body { font-weight: 400; letter-spacing: -.011em; text-rendering: optimizeLegibi
 }
 .reduce .aime-core, .reduce .aime-side { transition: none; }
 @media (prefers-reduced-motion: reduce) { .aime-core { transition: none; } }
+
+/* ─────────────────────────────────────────────────────────────────────
+   GALERIE — cadrage des vignettes.
+   Ce bloc ne change RIEN aux écrans : il agrandit le texte, resserre les
+   marges et donne à chaque cadre son propre rectangle de référence, pour
+   qu'un vrai écran, réduit à la taille d'une vignette, reste lisible et
+   ne déborde pas. Chaque règle est portée par `.apex`, présent uniquement
+   dans la galerie.
+   ───────────────────────────────────────────────────────────────────── */
+/* Beaucoup de vrais écrans se placent `fixed` sur la fenêtre : panneaux,
+   dialogues, surfaces plein écran. Montés tels quels dans une vignette, ils
+   recouvrent la galerie entière — on a mesuré 96 dialogues empilés, et plus
+   rien n'était visible. Un `transform` non nul fait de chaque cadre le
+   rectangle de référence des descendants `fixed` : le vrai écran se dessine
+   à sa vraie place, simplement dans un cadre plus petit. Aucune règle du
+   composant n'est réécrite, aucune copie n'est faite. */
+.apex {
+  position: relative; width: 100%; overflow: hidden;
+  transform: translateZ(0); isolation: isolate;
+}
+.apex > * { font-size: 1.35em; }
+.apex [style*="maxWidth: 1120px"] { max-width: 1120px; }
+.apex .page > div { padding-top: 1.6rem !important; padding-bottom: 1.6rem !important; }
+.apex .page { font-size: 1.18rem; }
+.apex .aime-root { bottom: 0; }
+
+/* Les surfaces plein écran (THE WORLD, Jour J, DREAM…) se placent sur la
+   fenêtre. Dans une vignette, on ne les force pas : elles s'ouvrent en grand,
+   à leur taille réelle. C'est la seule façon de les montrer sans les trahir. */

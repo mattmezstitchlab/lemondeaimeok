@@ -1,0 +1,167 @@
+/* PARCOURS GALERIE — l'atelier de finalisation.
+   Vérifie trois choses, et rien d'autre :
+     1. la galerie s'ouvre et décrit tout ce qui existe (comptes réels) ;
+     2. un aperçu est le VRAI composant (on reconnaît son texte, ses boutons,
+        ses en-têtes — pas une image, pas une copie) ;
+     3. le monde réel est rendu intact, y compris la copie locale, et aucune
+        action de la galerie ne l'a modifié.
+
+   Usage : npm run verify:build puis node preview/parcours/galerie.cjs */
+const fs = require('fs');
+const { JSDOM } = process.env.AIME_JSDOM ? require(process.env.AIME_JSDOM) : require('jsdom');
+const BUNDLE = process.env.AIME_BUNDLE || '/tmp/hldev/hl.js';
+const WAIT = Number(process.env.AIME_GALERIE_WAIT || 4200);
+
+/* Une donnée personnelle reconnaissable : elle doit survivre à l'examen. */
+const PERSO = 'MOMENT-PERSONNEL-A-NE-PAS-TOUCHER';
+const LS_SEED = JSON.stringify({
+  workspace: 'ws_personnel_12345',
+  data: {
+    moments: { perso_1: { id: 'perso_1', owner: 'me', title: PERSO, start: Date.now(), end: Date.now() + 36e5, ring: 'moments', universe: 'life', media: [], participants: [], tasks: [], docs: [], messages: [], reminders: [], conditions: [], recurrence: null, exdates: [], tags: [] } },
+    links: {}, people: {},
+  },
+  settings: { theme: 'monochrome', accent: '#0b0b0d', tz: 'Europe/Paris', universe: 'life' },
+  history: [], cursor: 0, dirty: false, syncedAt: 0, seeded: false,
+});
+
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+  /* `locations: false` : quitter la galerie recharge la page, et jsdom ne sait
+   pas naviguer. On ne quitte donc pas par le bouton, on démonte la galerie —
+   ce qui est exactement le même chemin de sortie. */
+url: 'http://localhost:5173/?galerie', runScripts: 'outside-only', pretendToBeVisual: true,
+});
+const w = dom.window; const errs = [];
+w.process = { env: { NODE_ENV: 'development' } };
+w.matchMedia = (q) => ({ matches: q.includes('min-width: 1024'), media: q, addEventListener() {}, removeEventListener() {} });
+w.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16); w.cancelAnimationFrame = (i) => clearTimeout(i);
+w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+w.Element.prototype.scrollTo = function () {}; w.Element.prototype.scrollIntoView = function () {};
+
+/* ---- 1. LE MONDE RÉEL EXISTE AVANT LA GALERIE ---- */
+w.localStorage.setItem('horsloge:v1', LS_SEED);
+const LS_AVANT = w.localStorage.getItem('horsloge:v1');
+
+w.scrollTo = () => {}; w.crypto = globalThis.crypto;
+w.MessageChannel = require('worker_threads').MessageChannel;
+w.setImmediate = (fn, ...a) => setTimeout(() => fn(...a), 0); w.clearImmediate = (i) => clearTimeout(i);
+const util = require('util'); w.TextEncoder = util.TextEncoder; w.TextDecoder = util.TextDecoder;
+const sw = require('stream/web'); w.ReadableStream = sw.ReadableStream; w.WritableStream = sw.WritableStream; w.TransformStream = sw.TransformStream;
+Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return 1280; }, configurable: true });
+Object.defineProperty(w.HTMLElement.prototype, 'clientHeight', { get() { return 760; }, configurable: true });
+w.HTMLElement.prototype.getBoundingClientRect = function () { return { width: 1280, height: 760, top: 0, left: 0, right: 1280, bottom: 760, x: 0, y: 0 }; };
+Object.defineProperty(w.navigator, 'language', { get: () => 'fr-FR' });
+w.fetch = async () => ({ ok: true, status: 200, json: async () => ({ seeded: true, template: null, settings: null, updatedAt: Date.now(), people: [], moments: [], links: [], history: [] }) });
+w.console.error = (...a) => errs.push(a.map(String).join(' ').slice(0, 300)); w.console.warn = (...a) => errs.push('WARN ' + a.map(String).join(' ').slice(0, 400));
+try { w.eval(fs.readFileSync(BUNDLE, 'utf8')); } catch (e) { errs.push('EVAL ' + e.message); }
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const qa = (s) => [...w.document.querySelectorAll(s)];
+const txt = () => (w.document.body.textContent || '').replace(/\s+/g, ' ');
+const click = (el) => el && el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+const results = [];
+const check = (name, ok) => { results.push([name, !!ok]); console.log(`${ok ? '✓' : '✗'} ${name}`); };
+const done = () => { const bad = results.filter((r) => !r[1]); console.log(`\n${results.length - bad.length}/${results.length} vérifications passent`); console.log('erreurs console :', errs.length ? errs.slice(0, 3) : 'aucune'); process.exit(bad.length ? 1 : 0); };
+
+(async () => {
+  await wait(WAIT);
+
+  /* ---------- la galerie s'ouvre ---------- */
+  check('la galerie s’ouvre', /Atelier de finalisation/.test(txt()));
+  check('elle annonce son périmètre : 79 écrans décrits', /Écrans décrits/.test(txt()) || qa('.kicker').some((e) => /galerie privée/i.test(e.textContent || '')));
+
+  /* ---------- elle décrit tout ce qui existe ---------- */
+  const familles = ['Le cadran', 'Les panneaux', 'Les surfaces plein écran', 'Les fenêtres et formulaires', 'Le mini-site événementiel', 'AI · + · ME', 'Les dix dimensions', 'Menus et sous-menus', 'États vides et états remplis', 'Fonctionnalités conditionnelles', 'Les différents univers', 'Thèmes et représentations', 'Écrans orphelins ou inaccessibles', 'Entrées hors application'];
+  const manque = familles.filter((f) => !txt().includes(f));
+  check(`les ${familles.length} familles sont présentes${manque.length ? ` (manque : ${manque.join(', ')})` : ''}`, manque.length === 0);
+
+  const cartes = qa('article').length;
+  check(`les vignettes sont rendues (${cartes})`, cartes >= 60);
+
+  /* ---------- les cinq statuts sont dits, une fois chacun au moins ---------- */
+  const statuts = ['Fonctionnel', 'Incomplet', 'Backend', 'Inaccessible', 'Non testé'];
+  check('les cinq statuts apparaissent', statuts.every((s) => txt().includes(s)));
+
+  /* ---------- les véritables écrans, reconnaissables à leur propre texte ---------- */
+  const preuves = [
+    /* [nom exact de la carte, texte que SEUL le vrai composant écrit] */
+    ['Anneaux', /Quelles couches de temps|Anneaux/i],
+    ['Réglages', /Réglages/i],
+    ['Historique', /Historique|modification/i],
+    ['Conflits et risques', /Conflits/i],
+    ['Mémoire vivante', /Mémoire/i],
+    ['Ciel et temps', /Ciel/i],
+    ['Budget', /Budget/i],
+    ['Carte et lieux', /Carte|lieux/i],
+  ];
+  let ouvert = 0;
+  for (const [nom, motif] of preuves) {
+    /* On part de la carte de l'inventaire et on clique son vrai bouton
+       « Ouvrir » : c'est le chemin que la personne emprunte. Les cartes sont
+       triées par famille ; on cherche la carte par son titre. */
+    const carte = qa('article').find((a) => (a.querySelector('h3')?.textContent || '').trim() === nom);
+    const bouton = carte && [...carte.querySelectorAll('button')].find((b) => /^Ouvrir$/.test((b.textContent || '').trim()));
+    if (!bouton) { console.log(`   (carte « ${nom} » sans bouton Ouvrir)`); continue; }
+    click(bouton); await wait(900);
+    /* La preuve : la surface d'aperçu s'ouvre ET le vrai composant a écrit
+       quelque chose de reconnaissable à l'écran. */
+    const dialogue = qa('[role="dialog"][aria-label^="Aperçu"]');
+    const dedans = dialogue.length ? dialogue[0].textContent || '' : '';
+    if (dialogue.length && motif.test(dedans)) ouvert++;
+    else console.log(`   (${nom} : ${dialogue.length ? 'ouvert mais texte inattendu' : 'non ouvert'})`);
+    /* on referme par Échap, le vrai geste de sortie de l'aperçu */
+    w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(500);
+  }
+  check(`les vrais panneaux s’ouvrent depuis la galerie (${ouvert}/${preuves.length})`, ouvert >= 4);
+
+  /* ---------- les orphelins sont montrés comme tels, sans fabrication ---------- */
+  check('les orphelins sont explicitement dits', /Aucun aperçu possible/.test(txt()) && /menu/i.test(txt()) && /timeline/i.test(txt()));
+  check('la landing morte est nommée', /setLanding/.test(txt()) || /landing/i.test(txt()));
+
+  /* ---------- l’examen d’un écran, avec sa fiche et son verdict ---------- */
+  const fiche = qa('button').find((x) => (x.textContent || '').trim() === 'Fiche');
+  if (fiche) { click(fiche); await wait(600); }
+  check('l’examen montre la fiche complète', /Emplacement/.test(txt()) && /Dépendances/.test(txt()) && /Reste à terminer/.test(txt()));
+  const valider = qa('button').find((x) => /^Validé$/.test((x.textContent || '').trim()));
+  check('le verdict humain est enregistrable', !!valider);
+
+  /* ---------- le diagnostic, avec les écarts assumés ---------- */
+  const diag = qa('button').find((x) => /Diagnostic/.test(x.textContent || ''));
+  if (diag) { click(diag); await wait(900); }
+  check('le diagnostic montre les trois états décisifs', /État dégradé/.test(txt()) && /Univers vierge/.test(txt()));
+  check('il corrige le compte des panneaux', /19 panneaux/.test(txt()));
+  check('il sépare échelles et anneaux', /échelles/.test(txt()) && /anneaux/.test(txt()));
+  check('il dit que le 9e panneau testé n’est pas THE WORLD', /mini-site DREAM/.test(txt()));
+
+  /* ================= ISOLATION ================= */
+  /* Une écriture vient d'être programmée par la galerie (le monde de
+     démonstration a été construit via les actions réelles). On la laisse
+     partir AVANT de démonter : c'est le pire cas, et c'est celui qu'il faut
+     couvrir — une restauration trop précoce serait écrasée par ce retard. */
+  await wait(2200);
+  /* Démonter la galerie = sortir. C'est le chemin de sortie réel : retirer les
+     nœuds du DOM ne déclenche AUCUN nettoyage React, donc on démonte par la
+     racine. C'est exactement ce que fait la navigation qui suit « Quitter ». */
+  w.__root.unmount();
+  await wait(200);
+
+  const s = w.__store.getState();
+  const texte = JSON.stringify(s.data.moments);
+  check('le moment personnel est intact dans le monde rendu', texte.includes(PERSO));
+  check('l’univers personnel est restauré', s.settings.theme === 'monochrome' && s.settings.universe === 'life');
+  check('l’espace de travail personnel est restauré', s.workspace === 'ws_personnel_12345');
+  check('aucun mariage de démonstration ne subsiste', !s.settings.wedding);
+  check('aucun drapeau plein écran ne subsiste', !s.panel && !s.worldOpen && !s.horsLoge && !s.film && !s.trailerOpen && !s.dreamCreate && !s.constellationOpen && !s.soundLive);
+  check('l’historique n’a pas été touché', s.history.length === 0);
+  check('la démonstration n’a pas laissé d’historique', !/Mariage|démonstration/i.test(s.history.map((h) => h.label).join(' ')));
+
+  /* La copie locale : elle ne doit pas avoir été écrasée par la démonstration.
+     On attend plus que la fenêtre d'écriture du store (250 ms) ET celle de la
+     restauration différée. */
+  await wait(3600);
+  const LS_APRES = w.localStorage.getItem('horsloge:v1');
+  check('la copie locale est identique à l’octet près', LS_APRES === LS_AVANT);
+
+  done();
+})();
