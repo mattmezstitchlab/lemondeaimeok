@@ -95,7 +95,9 @@ export function decisionsOf(data: Data, W: WeddingCfg, d: DreamCfg, conflicts: n
 }
 
 /* ---------------- instantané du mini-site : liste blanche stricte ---------------- */
+export function publicHttps(value?: string): string | undefined { if (!value || value.length > 500) return undefined; try { const u = new URL(value.trim()); return u.protocol === 'https:' && !u.username && !u.password ? u.href : undefined; } catch { return undefined; } }
 export interface SiteSnap {
+  heroVideo?: string; giftUrl?: string; giftText?: string;
   v: 1; names: [string, string]; demo: boolean; tz: string; date?: number; dateText: string; place: string; sections: Record<SiteSection, boolean>; welcome: string; couple: string; info: string; poster: DreamPoster & { names: [string, string] }; portraits: string[];
   contribMoments?: { id: string; title: string; start: number }[]; program: { id: string; title: string; start: number; end: number; venue: string }[]; venues: { id: string; name: string; address: string; photo?: string; hours?: string; lat?: number; lng?: number }[]; photos: string[];
   tracks: { id: string; title: string; artist: string; src: string; url?: string; cover?: string }[]; milestones: { days: number; label: string; message?: string; photo?: string }[]; messages: { text: string; author: string }[]; sharedAt: number;
@@ -108,6 +110,7 @@ export function buildSite(data: Data, W: WeddingCfg, st: Settings, d: DreamCfg, 
   const s = mini.sections;
   return {
     v: 1, names: nm, demo: !!d.demo || W.isDemo !== false, tz: st.tz, date: d.dateKnown && s.countdown ? W.date : undefined, dateText: dateLabel(W, d, st.tz), place: d.poster.placeText ?? d.place, sections: { ...s }, welcome: mini.welcome || '', couple: mini.couple || '', info: mini.info || '',
+    heroVideo: publicHttps(mini.heroVideo), giftUrl: publicHttps(mini.giftUrl), giftText: mini.giftText || '',
     poster: { ...d.poster, names: nm }, portraits: couple.map((p) => p.photo).filter((x): x is string => !!x).slice(0, 2),
     program: s.program ? moms.map((m) => ({ id: m.id, title: m.title, start: m.start, end: m.end, venue: W.venues.find((v) => v.id === m.venueId)?.name || '' })) : [],
     venues: s.venues ? venues.map((v) => ({ id: v.id, name: v.name, address: v.address, photo: v.photo, hours: v.hours, lat: v.lat, lng: v.lng })) : [],

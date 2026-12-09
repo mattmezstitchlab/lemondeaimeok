@@ -75,7 +75,8 @@ const { w, wait, qa, txt, click, check, done } = boot({ home: true });
   const mini = qa('[aria-label="Accueil AIME"]')[0];
   const introduction = mini?.querySelector('#mini-site-introduction');
   const fairePart = mini?.querySelector('#faire-part');
-  check('création → logo AIME → mini-site personnalisé, faire-part en deuxième section', !!introduction && introduction.textContent.includes('Alex') && introduction.textContent.includes('Sam') && introduction.nextElementSibling === fairePart && !!mini?.querySelector('[aria-label="Outils privés des mariés"]'));
+  check('création → logo AIME → mini-site personnalisé, faire-part en deuxième section', !!introduction && introduction.textContent.includes('Alex') && introduction.textContent.includes('Sam') && introduction.nextElementSibling === fairePart && !mini?.querySelector('[aria-label="Outils privés des mariés"]') && qa('button').some(b => b.textContent.trim() === 'Mon espace privé'));
+  click(qa('button').find(b => b.textContent.trim() === 'Mon espace privé')); await wait(350);
   click(qa('button').find(b => b.textContent.trim() === 'Jour J · Programme')); await wait(800);
   check('jour J : programme et météo, réglages avancés fermés', w.__store.getState().panel === 'sky' && /Programme de la journée/.test(txt()) && qa('details').some(d => /Réglages avancés du ciel/.test(d.textContent) && !d.open));
   // Le même profil alimente les tables, les invités et l'historique.
@@ -84,6 +85,7 @@ const { w, wait, qa, txt, click, check, done } = boot({ home: true });
   const provider = { id: 'seat_provider', name: 'Prestataire Test', kind: 'provider', color: '#bbb', universe: 'wedding', rsvp: 'accepted' };
   for (const p of [g,h,provider]) w.__store.getState().upsertPerson(p);
   click(qa('button').find(b => b.getAttribute('aria-label') === 'AIME · retour à l’accueil')); await wait(600);
+  click(qa('button').find(b => b.textContent.trim() === 'Mon espace privé')); await wait(350);
   click(qa('button').find(b => b.textContent.trim() === 'Plan de table')); await wait(700);
   click(qa('button').find(b => b.textContent.trim() === 'Ajouter une table')); await wait(500);
   const a = w.__store.getState();

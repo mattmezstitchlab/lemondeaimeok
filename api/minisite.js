@@ -6,6 +6,7 @@ const cors = (res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Cache-Control', 'private, no-store');
 };
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
 const newCode = () => Array.from(crypto.randomBytes(10), (b) => ALPHA[b % ALPHA.length]).join('');
@@ -26,6 +27,7 @@ async function authorize(req, wid) {
 const S = (v, n) => String(v ?? '').replace(/[<>]/g, '').slice(0, n);
 const N = (v) => (Number.isFinite(+v) ? +v : 0);
 const URLOK = (u) => (typeof u === 'string' && /^(\/|https:\/\/)/.test(u) && u.length < 500 ? u : undefined);
+const HTTPS = (v) => { if (typeof v !== 'string' || v.length > 500) return undefined; try { const u = new URL(v.trim()); return u.protocol === 'https:' && !u.username && !u.password ? u.href : undefined; } catch { return undefined; } };
 const COLOR = (c) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c : undefined);
 const STYLES = ['floral', 'cinema', 'editorial', 'med', 'wild', 'stars', 'white', 'world'];
 const SECTIONS = ['poster', 'couple', 'countdown', 'program', 'info', 'venues', 'rsvp', 'photos', 'music', 'messages', 'contrib'];
@@ -39,6 +41,7 @@ function sanitize(s) {
   const p = s.poster || {}; const names = [S(s.names?.[0], 40), S(s.names?.[1], 40)];
   return {
     v: 1, names, demo: !!s.demo, tz: S(s.tz, 60), date: Number.isFinite(+s.date) && s.date ? N(s.date) : undefined, dateText: S(s.dateText, 80), place: S(s.place, 120),
+    heroVideo: HTTPS(s.heroVideo), giftUrl: HTTPS(s.giftUrl), giftText: S(s.giftText, 500),
     sections: Object.fromEntries(SECTIONS.map((k) => [k, !!s.sections?.[k]])), welcome: S(s.welcome, 600), couple: S(s.couple, 1200), info: S(s.info, 1500),
     poster: { style: STYLES.includes(p.style) ? p.style : 'floral', title: S(p.title, 60), tagline: S(p.tagline, 140), dateText: S(p.dateText, 80), placeText: S(p.placeText, 120), names, accent: COLOR(p.accent), photo: URLOK(p.photo), photoX: N(p.photoX) || 50, photoY: N(p.photoY) || 50, photoZoom: Math.max(1, Math.min(3, N(p.photoZoom) || 1)), layout: ['center', 'left', 'bottom'].includes(p.layout) ? p.layout : 'center', portraits: !!p.portraits, shade: Math.max(0, Math.min(0.8, N(p.shade))) },
     portraits: (s.portraits || []).slice(0, 2).map(URLOK).filter(Boolean),
@@ -65,7 +68,7 @@ export default async function handler(req, res) {
       const g = gate(row, req.query.pin); if (g) return res.status(g.code).json(g.body);
       const ms = await supabase.from('hl_rsvps').select('name,message').eq('code', code).eq('show_msg', true).order('created_at', { ascending: true }).limit(40);
       const snap = { ...row.snapshot, messages: row.snapshot?.sections?.messages ? (ms.data || []).filter((m) => m.message).map((m) => ({ text: S(m.message, 400), author: S(m.name, 60) })) : [] };
-      const cm = row.snapshot?.sections?.contrib ? await supabase.from('hl_contribs').select('id,author,kind,text,url,created_at').eq('code', code).eq('status', 'approved').eq('vis', 'shared').order('created_at', { ascending: true }).limit(60) : { data: [] };
+      const cm = row.snapshot?.sections?.contrib ? await supabase.from('hl_contribs').select('id,author,kind,text,url,created_at').eq('code', code).eq('status', 'approved').eq('vis', 'shared').eq('capsule', '').order('created_at', { ascending: true }).limit(60) : { data: [] };
       const shared = (cm.data || []).map((x) => ({ id: x.id, author: S(x.author, 60), kind: x.kind, text: S(x.text, 600), url: URLOK(x.url), at: Date.parse(x.created_at) }));
       return res.status(200).json({ snapshot: snap, mode: row.mode, shared });
     }
