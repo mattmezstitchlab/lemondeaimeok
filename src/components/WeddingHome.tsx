@@ -4,12 +4,13 @@ import { useApp } from '../lib/store';
 import { buildSite } from '../lib/dream';
 import { useDream } from './DreamCommon';
 import { SiteView } from './MiniSiteViewer';
+import Portfolio from './Portfolio';
 
 export default function WeddingHome() {
   const { st, data, W, dream } = useDream();
   const boot = useApp(s => s.boot);
   const creating = useApp(s => s.dreamCreate);
-  const [tools, setTools] = useState(false);
+  const [tools, setTools] = useState(false); const [portfolio, setPortfolio] = useState(false);
   const A = useApp.getState;
   const ready = !!W && !!dream && W.isDemo === false;
   const open = (fn: () => void) => { A().setLanding(false); fn(); };
@@ -25,11 +26,12 @@ export default function WeddingHome() {
         <button className="font-semibold tracking-[.28em] text-lg" onClick={() => { setTools(false); document.getElementById('aime-home-start')?.scrollIntoView(); }} aria-label="AIME · retour à l’accueil">AIME®</button>
         <div className="flex flex-wrap gap-2 items-center">
           {ready && !tools && <button className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={() => open(() => A().openDream('minisite'))}>Modifier le mini-site</button>}
+          <button className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={()=>setPortfolio(v=>!v)}>{portfolio?'Univers Mariage':'Portfolio Matt Mez'}</button>
           <button className="rounded-full px-5 py-2.5 text-sm font-semibold" style={{ background: '#17151f', color: '#fff' }} onClick={ready ? () => { setTools(v => !v); document.getElementById('aime-home-start')?.scrollIntoView(); } : () => open(() => undefined)}>{ready ? (tools ? 'Voir notre mini-site' : 'Mon espace privé') : 'Explorer le cadran'}</button>
         </div>
       </header>
       <div id="aime-home-start" />
-      {boot === 'loading' ? <p className="p-12 text-center" role="status">Chargement de votre espace…</p> : ready && W && dream ? <>
+      {portfolio ? <Portfolio onExit={()=>setPortfolio(false)} /> : boot === 'loading' ? <p className="p-12 text-center" role="status">Chargement de votre espace…</p> : ready && W && dream ? <>
         {tools ? <nav className="max-w-6xl mx-auto px-5 py-6 sm:px-8" aria-label="Outils privés des mariés">
           <div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-xl font-semibold">Votre espace privé</h2><span className="text-sm">Votre mariage, en un regard.</span></div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
