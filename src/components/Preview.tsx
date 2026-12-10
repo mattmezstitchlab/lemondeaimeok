@@ -8,6 +8,7 @@ import { moon, mix, PHASES, phaseAt, SCENES, sceneOf, skyColors, sunPos, weather
 import { answer, buildPData, elevAt, getDrafts, guestCount, insights, lightOf, lightQuality, narration, overlay, personaOf, photoAdvice, PHASE_ADJ, ROLES, scenePeople, sceneAt, setDrafts, span, subjectsFor, viewFor, type Act, type Ctx, type Draft, type PData, type Persona, type Role, type SceneState, type View } from '../lib/preview';
 import { arcD, pt } from '../lib/geo';
 import { dayStart, fmtLong, fmtTime, dur } from '../lib/tz';
+import { calendarDayDistance } from '../lib/dream';
 import { findConflicts, resolveConflict } from '../lib/engine';
 import { newMoment, type Conflict, type Moment, type Person } from '../lib/types';
 import { setPad, stopPad } from '../lib/sound';
@@ -139,7 +140,7 @@ export function Film({ P, readOnly, onClose, owner }: { P: PData; readOnly: bool
   const hor = 52; const posX = (az: number) => 50 + clamp((az - 70) / 220, 0, 1) * 44; const posY = (el: number) => hor - (Math.max(-8, el) / 68) * (hor - 7);
   const mEl = -sun.elev * 0.9 + 6, mAz = (sun.az + 180) % 360; const gold = Math.max(0, 1 - Math.abs(sun.elev - 1.5) / 9); const day = 1 - sky.night;
   const bg = venue?.photo;
-  const days = Math.ceil((dayStart(P.date, tz) - dayStart(Date.now(), tz)) / 864e5);
+  const days = calendarDayDistance(P.date, Date.now(), tz);
 
   /* musique : toujours facultative, jamais avant une action volontaire ; la partition du mariage prime sur l'ambiance */
   const [sound, setSound] = useState(false); const audioRef = useRef<HTMLAudioElement | null>(null); const [vol, setVol] = useState(0.8);

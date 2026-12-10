@@ -23,13 +23,13 @@ function WeddingClock({ program, now, tz, date, showCountdown }: { program: Site
   const cd = date && showCountdown ? countdown(date, now, tz) : null;
   const dayKey = (t: number) => new Intl.DateTimeFormat('fr-CA', {timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
   const onDay = !!date && dayKey(date) === dayKey(now);
-  const center = picked && selected ? fmtTime(selected.start,tz) : cd && !cd.past && !onDay ? 'J−'+Math.max(1,Math.ceil((date!-now)/86400000)) : cd && cd.past && !onDay ? 'J+'+Math.max(1,Math.floor((now-date!)/86400000)) : fmtTime(now,tz);
+  const center = picked && selected ? fmtTime(selected.start,tz) : cd && !onDay && cd.totalDays > 0 ? (cd.past ? 'J+' : 'J−')+cd.totalDays : fmtTime(now,tz);
   const subtitle = picked ? 'Moment choisi' : cd && !onDay ? (cd.past ? 'Depuis notre mariage' : 'Avant le grand jour') : 'Heure locale';
   const minute = (t: number) => { const p = new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(t); return Number(p.find(x=>x.type==='hour')?.value)*60 + Number(p.find(x=>x.type==='minute')?.value); };
   const point = (m: number, radius: number) => { const a = m/1440*Math.PI*2-Math.PI/2; return {x:160+radius*Math.cos(a),y:160+radius*Math.sin(a)}; };
   const hand = point(minute(picked && selected ? selected.start : now), 112);
   return <div className="grid gap-4">
-    <svg viewBox="0 0 320 320" className="w-full mx-auto" style={{maxWidth:300}} role="img" aria-label="Cadran des moments sur 24 heures">
+    <svg viewBox="0 0 320 320" className="w-full mx-auto" style={{maxWidth:440}} role="img" aria-label="Cadran des moments sur 24 heures">
       <circle cx="160" cy="160" r="143" fill="none" stroke="currentColor" opacity=".22"/>
       {Array.from({length:24},(_,i)=>{const a=point(i*60,132), b=point(i*60, i%3===0?119:126), l=point(i*60,105);return <g key={i}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="currentColor" opacity=".65"/>{i%3===0&&<text x={l.x} y={l.y} textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="11">{pad2(i)}</text>}</g>})}
       {sorted.map(m=>{const p=point(minute(m.start),137);return <circle key={m.id} cx={p.x} cy={p.y} r={m.id===selected?.id?7:4} fill={m.id===selected?.id?'#f5a8c6':'#b8a7ff'}/>})}

@@ -35,12 +35,18 @@ export const dateLabel = (W: WeddingCfg, d: DreamCfg, tz: string) => d.poster.da
 /* ---------------- compte à rebours calendaire (années, mois, jours, heures, minutes, secondes) ---------------- */
 const dim = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 export interface CD { years: number; months: number; days: number; hours: number; minutes: number; seconds: number; past: boolean; totalDays: number }
+/** Calendar-day distance in the wedding timezone. Positive means future, negative means past.
+ * Using date parts rather than elapsed 24-hour periods keeps labels consistent across DST. */
+export function calendarDayDistance(target: number, now: number, tz: string): number {
+  const a = parts(now, tz), b = parts(target, tz);
+  return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 864e5);
+}
 export function countdown(target: number, now: number, tz: string): CD {
   const past = target <= now; const [a, b] = past ? [target, now] : [now, target]; const pa = parts(a, tz), pb = parts(b, tz);
   let y = pb.y - pa.y, mo = pb.m - pa.m, d = pb.d - pa.d, h = pb.h - pa.h, mi = pb.mi - pa.mi, s = pb.s - pa.s;
   if (s < 0) { s += 60; mi--; } if (mi < 0) { mi += 60; h--; } if (h < 0) { h += 24; d--; }
   if (d < 0) { const pm = pb.m - 1 < 1 ? 12 : pb.m - 1; const py = pb.m - 1 < 1 ? pb.y - 1 : pb.y; d += dim(py, pm); mo--; } if (mo < 0) { mo += 12; y--; }
-  return { years: y, months: mo, days: d, hours: h, minutes: mi, seconds: s, past, totalDays: Math.floor((b - a) / 864e5) };
+  return { years: y, months: mo, days: d, hours: h, minutes: mi, seconds: s, past, totalDays: Math.abs(calendarDayDistance(target, now, tz)) };
 }
 export const milestoneDate = (target: number, days: number, tz: string) => { const p = parts(target, tz); return zoned(p.y, p.m, p.d - days, p.h, p.mi, 0, tz); };
 
