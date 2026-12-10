@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 :root {
+  /* Universal Design System tokens shared across AIME contexts. */
+  --aime-space-1: .5rem; --aime-space-2: 1rem; --aime-space-3: 1.5rem; --aime-space-4: 2rem;
+  --aime-radius-card: 20px; --aime-radius-control: 12px; --aime-border: rgba(255,255,255,.12);
+  --aime-ink: #f5f2ec; --aime-paper: #fbf9f6; --aime-orange: #f07836;
   --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Sora', 'Manrope', system-ui, sans-serif;
   --bg: #030305; --bg2: #0a0a14; --fg: #f3f0e8; --dim: rgba(243,240,232,.58); --faint: rgba(243,240,232,.13);

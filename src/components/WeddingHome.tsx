@@ -22,7 +22,7 @@ export default function WeddingHome() {
   const panel = (p: 'people' | 'seating' | 'budget' | 'sky' | 'memory' | 'map') => open(() => { A().setUniverse('wedding'); A().setPanel(p); });
   return (
     <main inert={creating} className="fixed inset-0 z-[45] overflow-y-auto" style={{ background: '#fbf9f6', color: '#17151f' }} aria-label="Accueil AIME">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8" style={{ background: '#fbf9f6', borderBottom: '1px solid #e4dfd9' }}>
+      <header className={`${portfolio?'hidden':'sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8'}`} style={{ background: '#fbf9f6', borderBottom: '1px solid #e4dfd9' }}>
         <button className="font-semibold tracking-[.28em] text-lg" onClick={() => { setTools(false); document.getElementById('aime-home-start')?.scrollIntoView(); }} aria-label="AIME · retour à l’accueil">AIME®</button>
         <div className="flex flex-wrap gap-2 items-center">
           {ready && !tools && <button className="rounded-full border border-[#c8c0b8] px-4 py-2 text-sm" onClick={() => open(() => A().openDream('minisite'))}>Modifier le mini-site</button>}

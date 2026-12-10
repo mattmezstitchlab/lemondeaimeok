@@ -21,10 +21,23 @@ for (const u of Object.values(UNIVERSES)) {
   for (const intent of u.intentions) assert.ok(intent.priorities.every(id=>u.components.includes(id) || u.id==='wedding'),`${u.id} intent priority references available component`);
 }
 for (const key of ['invitation','programme','moment','venue','person','memory','document','countdown','calendar','minisite']) assert.ok(UNIVERSES.portfolio.vocabulary[key],`portfolio vocabulary maps ${key}`);
+const componentSource=fs.readFileSync('src/lib/component-registry.ts','utf8');
+const componentJs=ts.transpileModule(componentSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const componentMod={exports:{}}; vm.runInNewContext(componentJs,{module:componentMod,exports:componentMod.exports,require:(path)=>({})});
+const components=componentMod.exports.COMPONENTS;
+const componentIds=['identity','cover','dial','timeline','people','projects','places','gallery','documents','video','music','resources','contact','memory'];
+assert.equal(Object.keys(components).sort().join(','),componentIds.sort().join(','),'shared component registry covers requested types');
+for(const c of Object.values(components)) { assert.ok(c.source.length && c.editable.length && c.representations.length && c.permissions.length,`${c.id} declares data/edit/representation/permission`); }
 const portfolio = fs.readFileSync('src/components/Portfolio.tsx','utf8');
 const home = fs.readFileSync('src/components/WeddingHome.tsx','utf8');
 assert.match(portfolio,/aime:portfolio:draft/, 'portfolio draft uses its own isolated local key');
 assert.match(portfolio,/window\.print\(\)/, 'CV can be printed/exported with selectable text');
+assert.match(portfolio,/componentsForUniverse\('portfolio'\)/, 'portfolio uses shared component catalog');
+const mini=fs.readFileSync('src/components/MiniSiteViewer.tsx','utf8');
+assert.match(mini,/UNIVERSES\.wedding\.intentions/, 'wedding intent configuration comes from central registry');
+assert.match(mini,/priorities/, 'wedding composition reads registered priorities');
+assert.match(portfolio,/from '\.\/BentoCard'/, 'portfolio uses shared Bento component');
+assert.match(mini,/from '\.\/BentoCard'/, 'wedding uses shared Bento component');
 assert.match(portfolio,/aucune publication distante/i, 'no remote publication is simulated');
 assert.match(home,/Portfolio Matt Mez/, 'portfolio is reachable from the existing welcome surface');
 assert.match(home,/SiteView snap=\{buildSite\(data, W, st, dream\)\}/, 'existing wedding site rendering remains intact');

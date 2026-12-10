@@ -6,11 +6,13 @@ import { countdown, publicHttps, type SiteSnap } from '../lib/dream';
 import { fmtDay, fmtTime } from '../lib/tz';
 import type { SourceKind } from '../lib/types';
 import { SOURCE, embedOf } from '../lib/soundtrack';
+import { UNIVERSES } from '../lib/universe-registry';
+import { BentoCard } from './BentoCard';
 
 const SERIF = "'Didot','Bodoni 72','Playfair Display',Georgia,'Times New Roman',serif";
 const pad2 = (n: number) => String(n).padStart(2, '0');
 function useVh() { const [h, setH] = useState({ w: window.innerWidth, h: window.innerHeight }); useEffect(() => { const f = () => setH({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []); return h; }
-const Sec = ({ children, dark, id, wide, onEdit }: { children: React.ReactNode; dark?: boolean; id?: string; wide?: boolean; onEdit?: (id: string) => void }) => <section id={id} className="relative min-w-0 overflow-hidden rounded-2xl border" style={{ flex: wide ? '1 1 100%' : '1 1 max(46%, min(100%, 320px))', background: dark ? '#14101f' : '#fff', color: dark ? '#f6f5ff' : '#17151f', borderColor: dark ? '#14101f' : '#e4dfd9', scrollMarginTop: 96 }}><div className="mx-auto p-6 sm:p-8" style={{ maxWidth: 980 }}>{onEdit && id && <button type="button" className="float-right rounded-full border border-current p-2 mb-2 ml-2" aria-label={'Modifier la carte '+id} onClick={() => onEdit(id)}><Pencil size={15}/></button>}{children}</div></section>;
+const Sec = ({ children, dark, id, wide, onEdit }: { children: React.ReactNode; dark?: boolean; id?: string; wide?: boolean; onEdit?: (id: string) => void }) => <BentoCard id={id} className="relative border" style={{ flex: wide ? '1 1 100%' : '1 1 max(46%, min(100%, 320px))', background: dark ? '#14101f' : '#fff', color: dark ? '#f6f5ff' : '#17151f', borderColor: dark ? '#14101f' : '#e4dfd9', scrollMarginTop: 96 }}><div className="mx-auto p-6 sm:p-8" style={{ maxWidth: 980 }}>{onEdit && id && <button type="button" className="float-right rounded-full border border-current p-2 mb-2 ml-2" aria-label={'Modifier la carte '+id} onClick={() => onEdit(id)}><Pencil size={15}/></button>}{children}</div></BentoCard>;
 const H = ({ k, children }: { k: string; children: React.ReactNode }) => <div className="mb-5"><div style={{ fontSize: '.78rem', letterSpacing: '.12em', textTransform: 'uppercase', marginBottom: 10 }}>{k}</div><h2 style={{ fontWeight: 600, fontSize: 'clamp(1.5rem, 3vw, 2.4rem)', lineHeight: 1.15, letterSpacing: '-.02em', overflowWrap: 'anywhere' }}>{children}</h2></div>;
 const btn = (dark?: boolean, solid?: boolean): React.CSSProperties => ({ borderRadius: 999, padding: '.8rem 1.4rem', fontSize: '1.02rem', fontWeight: 600, border: solid ? 'none' : `1.5px solid ${dark ? 'rgba(255,255,255,.4)' : 'rgba(23,21,31,.3)'}`, background: solid ? (dark ? '#fff' : '#17151f') : 'transparent', color: solid ? (dark ? '#14101f' : '#fff') : 'inherit', cursor: 'pointer' });
 
@@ -44,14 +46,9 @@ function WeddingClock({ program, now, tz, date, showCountdown }: { program: Site
   </div>;
 }
 
-const INTENTS = [
-  { id: 'all', label: 'Tout', order: [] },
-  { id: 'venir', label: 'Je viens au mariage', order: ['rsvp','horloge','programme','lieux','infos','faire-part','compte-a-rebours'] },
-  { id: 'participer', label: 'Je participe', order: ['contrib','cagnotte','messages','programme','rsvp','faire-part'] },
-  { id: 'decouvrir', label: 'Je découvre', order: ['faire-part','video','photos','musique','compte-a-rebours','messages'] },
-] as const;
-type SiteIntent = typeof INTENTS[number]['id'];
-function intentFromUrl(): SiteIntent { const v = new URLSearchParams(location.search).get('intent'); return INTENTS.find(i => i.id === v)?.id || 'all'; }
+const INTENTS = [{ id:'all', label:'Tout', description:'Toutes les rubriques', priorities: [] as string[] }, ...UNIVERSES.wedding.intentions];
+type SiteIntent = 'all' | (typeof UNIVERSES.wedding.intentions)[number]['id'];
+function intentFromUrl(): SiteIntent { const v = new URLSearchParams(location.search).get('intent'); return INTENTS.find(i => i.id === v)?.id as SiteIntent || 'all'; }
 
 export function SiteView({ snap, rsvp, shared, onEdit }: { snap: SiteSnap; rsvp?: { code: string; pin?: string }; shared?: Shared[]; onEdit?: (id: string) => void }) {
   const posterId = useId().replace(/[^a-zA-Z0-9_-]/g, ''); const [now, setNow] = useState(Date.now()); useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
@@ -117,7 +114,7 @@ export function SiteView({ snap, rsvp, shared, onEdit }: { snap: SiteSnap; rsvp?
   );
   // Reorder real DOM nodes, not just CSS: keyboard and screen-reader order follow the chosen intent.
   // Stable keys preserve guest form input while switching views. No new data or permissions.
-  const order: readonly string[] = INTENTS.find(i => i.id === intent)?.order || [];
+  const order: readonly string[] = INTENTS.find(i => i.id === intent)?.priorities || [];
   const rank = (node: React.ReactNode) => {
     const id = isValidElement<{ id?: string }>(node) ? node.props.id : undefined;
     if (id === 'mini-site-introduction') return -2;
